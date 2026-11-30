@@ -60,7 +60,7 @@ details.rules ul{margin:8px 0 0;padding-left:20px;font-size:14px}
 .hpn{font-weight:900;font-size:20px;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
 .tag{font-size:12px;border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .tag.sh{color:#bfe9cf;border-color:#2f6b4c}.tag.hl{color:#c4dbff;border-color:#33558c}
-.sks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}
+.sks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .sk{position:relative;border:1px solid var(--line);border-radius:14px;padding:6px 6px 8px;background:#151d1b}
 .sk .t{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:0 4px}
 .sk .t b{font-size:14px}
@@ -113,14 +113,14 @@ details.rules ul{margin:8px 0 0;padding-left:20px;font-size:14px}
 .glist div{border:1px solid var(--line);border-radius:10px;padding:5px 8px;font-size:12.5px}
 .big{font-size:44px;font-weight:900;color:var(--gold);text-align:center;line-height:1.1}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0d1412;border:1px solid var(--gold);border-radius:999px;padding:8px 18px;font-size:14px;z-index:30}
-@media (max-width:640px){.mid{grid-template-columns:minmax(0,1fr)}.rc{width:104px;min-height:122px}.rc .ef{font-size:11px}.sks{gap:6px}.logo h1{font-size:21px}}
+@media (max-width:640px){.sks{gap:4px}.sk{padding:4px 2px 6px}.sk .t{flex-direction:column;align-items:flex-start;padding:0 4px}.sk .t b{font-size:12px}.atk{font-size:16px}.sk .bt .btn{padding:4px 8px}.sk.stun::after{font-size:9px}.mid{grid-template-columns:minmax(0,1fr)}.rc{width:104px;min-height:122px}.rc .ef{font-size:11px}.sks{gap:6px}.logo h1{font-size:21px}}
 @media (prefers-reduced-motion:reduce){.pos.ok circle.hit{animation:none}.flash{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>置換基デュエル</h1><small>骨格に置換基を付けて戦う ・ <span id="ver">試作 v1</span></small></div>
+    <div class="logo"><h1>置換基デュエル</h1><small>骨格に置換基を付けて戦う ・ <span id="ver">試作 v2</span></small></div>
     <div class="row" id="topinfo"></div>
   </header>
   <main id="app"></main>
@@ -131,13 +131,13 @@ details.rules ul{margin:8px 0 0;padding-left:20px;font-size:14px}
 <script>
 /* 置換基デュエル
    ・2人対戦。体力20。相手の体力を0にしたら勝ち
-   ・それぞれ骨格（ベンゼン・ピリジン・チオフェン）を2体持ち、反応カードで置換基を付けて育てる
+   ・それぞれ骨格（ベンゼン・ピリジン・チオフェン）を3体とも持ち、反応カードで置換基を付けて育てる
    ・付ける場所は配向性で決まる（いちばん強く活性化する基に従う）。1,3位のあいだは込み合っていて入らない
    ・電子を引っ張る基は攻撃力、ハロゲンは盾、NH2・OH は毎ターン回復。パラ位の供与基と求引基の組（プッシュプル）は攻撃+2
    ・手札も場も公開。山札の順番だけ見えない
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chikan-room-';
-const VER=1;
+const VER=2;
 const HPMAX=20,HANDMAX=6,MKT=4;
 /* ---------- 置換基 ---------- */
 // dir：配向（op＝オルト・パラ、m＝メタ）、act：活性化（+は電子を与える）、atk：攻撃力、sh：盾、heal：毎ターン回復
@@ -241,7 +241,7 @@ let H=null,V=null,MYID=null,LASTKEY='';
 
 /* ---------- 部屋主：状態 ---------- */
 function hostInit(){H={phase:'lobby',players:[],hostId:null,R:null,nid:1};}
-function addPlayer(tok,name,cpu){const id='p'+(H.nid++);H.players.push({id,tok,name:clean(name,12)||(cpu?'CPU':'ななし'),online:true,cpu:!!cpu,sks:cpu?[SKKEYS[Math.floor(Math.random()*3)],SKKEYS[Math.floor(Math.random()*3)]]:['benzene','benzene']});return id;}
+function addPlayer(tok,name,cpu){const id='p'+(H.nid++);H.players.push({id,tok,name:clean(name,12)||(cpu?'CPU':'ななし'),online:true,cpu:!!cpu,sks:SKKEYS.slice()});return id;}
 const seatOf=pid=>H.R?H.R.pids.indexOf(pid):-1;
 function log(t){const R=H.R;R.log.unshift(t);if(R.log.length>40)R.log.pop();}
 function startGame(){
@@ -339,7 +339,6 @@ function pubFor(pid){const base={ver:VER,phase:H.phase,players:H.players.map(p=>
 function push(){if(!H)return;NET.conns.forEach(c=>sendTo(c,{t:'view',v:pubFor(c._pid),you:c._pid||null}));setView(pubFor(H.hostId),H.hostId);}
 function act(pid,m){if(!H||!m)return;const isHost=pid===H.hostId,R=H.R,s=R&&H.phase==='play'?seatOf(pid):-1;
   switch(m.t){
-    case 'sk':{if(H.phase!=='lobby')return;const P=H.players.find(p=>p.id===pid);const i=+m.i;if(!P||!(i===0||i===1)||!SKKEYS.includes(m.v))return;P.sks[i]=m.v;break;}
     case 'start':if(isHost&&H.phase==='lobby')startGame();break;
     case 'take':if(s>=0){if(+m.i<0){if(R.phase==='take'&&R.turn===s){R.phase='act';later(300,cpuStep);}}else take(s,+m.i);}break;
     case 'use':if(s>=0)useCard(s,+m.hi,+m.o,+m.si,+m.pos,m.res);break;
@@ -428,7 +427,7 @@ function sideHTML(g,s,mine){const nm=g.names[s],turn=g.turn===s&&g.phase!=='over
   const hand=g.hands[s].map((ck,hi)=>mine?cardHTML(ck,{cls:(LOC.sel===hi?'sel':'')+(g.phase==='act'&&g.turn===g.me&&CARDS[ck].k!=='def'?'':' dim'),attr:`data-act="hand" data-hi="${hi}"`}):cardHTML(ck,{cls:'mini clk',attr:`data-act="info" data-ck="${ck}"`})).join('');
   const sks=g.sk[s].map((sk,si)=>{const stun=g.stun[s+':'+si],a=atkOf(sk),canAtk=mine&&g.turn===g.me&&g.phase==='act'&&!g.attacked&&g.acts>=1&&!stun;
     return `<div class="sk ${stun?'stun':''}" id="sk-${s}-${si}"><div class="t"><b>${SK[sk.t].nm}</b><span class="atk"><small>攻撃</small>${a}</span></div>${skSVG(sk,s,si,g)}
-      ${mine?`<div class="bt">${canAtk?`<button class="btn small red" data-act="attack" data-si="${si}">この骨格で攻撃（${Math.max(0,a-shieldOf(g.sk[1-s]))}）</button>`:''}</div>`:''}</div>`;}).join('');
+      ${mine?`<div class="bt">${canAtk?`<button class="btn small red" data-act="attack" data-si="${si}" aria-label="${SK[sk.t].nm}で攻撃">攻撃（${Math.max(0,a-shieldOf(g.sk[1-s]))}）</button>`:''}</div>`:''}</div>`;}).join('');
   return `<section class="side ${turn?'turn':''}" aria-label="${mine?'あなた':'相手'}"><div class="who"><span class="nm">${esc(nm)}${mine?'（あなた）':''}</span>
     <div class="hp"><div class="hpbar" role="meter" aria-valuemin="0" aria-valuemax="${HPMAX}" aria-valuenow="${g.hp[s]}"><i style="width:${g.hp[s]/HPMAX*100}%;background-position:${100-g.hp[s]/HPMAX*100}% 0"></i></div><span class="hpn">${g.hp[s]}</span></div>
     ${sh?`<span class="tag sh">盾 ${sh}</span>`:''}${hl?`<span class="tag hl">毎ターン回復 ${hl}</span>`:''}</div>
@@ -463,14 +462,12 @@ function vLobby(){const mine=V.players.find(p=>p.id===MYID);
   const opts=v=>SKKEYS.map(k=>`<option value="${k}" ${k===v?'selected':''}>${SK[k].nm}</option>`).join('');
   return `${NET.status?`<div class="card err">${esc(NET.status)}</div>`:''}
     ${NET.code?`<section class="card"><h2>部屋</h2><div class="row"><span class="code">${esc(NET.code)}</span><button class="btn small" data-act="copylink">参加リンクをコピー</button></div><p class="sub">友だちにコードかリンクを送ってください。だれも来なければ CPU と対戦します。</p></section>`:''}
-    <section class="card stack"><h2>プレイヤーと骨格</h2><ul class="plist">${V.players.map(p=>`<li><b>${esc(p.name)}</b>${p.id===MYID?'（あなた）':''}${p.cpu?'（CPU）':''}
-      <div class="sub">${p.sks.map(k=>SK[k].nm).join('・')}</div></li>`).join('')}</ul>
-      ${mine?`<div class="grid2">${[0,1].map(i=>`<div><label class="f" for="sk${i}">骨格 ${i+1}</label><select id="sk${i}" data-sk="${i}">${opts(mine.sks[i])}</select></div>`).join('')}</div>
-      <div class="sub">${SKKEYS.map(k=>`<div><b>${SK[k].nm}</b>：${SK[k].desc}</div>`).join('')}</div>`:''}
+    <section class="card stack"><h2>プレイヤー</h2><ul class="plist">${V.players.map(p=>`<li><b>${esc(p.name)}</b>${p.id===MYID?'（あなた）':''}${p.cpu?'（CPU）':''}</li>`).join('')}</ul>
+      <div class="sub">どちらも、3つの骨格を全部持って戦います。</div><div class="sub">${SKKEYS.map(k=>`<div><b>${SK[k].nm}</b>：${SK[k].desc}</div>`).join('')}</div>
       ${amHost()?`<button class="btn primary wide" data-act="start">はじめる</button>`:'<div class="sub">部屋主がはじめるのを待っています…</div>'}</section>`;}
 function rulesHTML(){return `<details class="rules" ${LOC.rules?'open':''}><summary>ルール</summary><ul>
   <li>2人対戦。体力 ${HPMAX} から。相手の体力を 0 にしたら勝ち。</li>
-  <li>骨格（ベンゼン・ピリジン・チオフェン）を2体持ち、反応カードで置換基を付けて育てる。</li>
+  <li>骨格（ベンゼン・ピリジン・チオフェン）を3体とも持ち、反応カードで置換基を付けて育てる。</li>
   <li>自分の番：①場のカードを1枚取る ②行動を2回（先攻の最初の番は1回）。行動は「カードを使う」か「骨格で攻撃（1ターン1回）」。</li>
   <li>付けられる場所は<b>配向性</b>で決まる：いちばん強く活性化する基（NH₂・OH ＞ CH₃・S ＞ ハロゲン・COOH… ＞ NO₂・CN・N）に従う。オルト・パラ配向の基ならオルト位かパラ位、メタ配向ならメタ位。1,3位にある2つの基のあいだは込み合っていて入らない。</li>
   <li>強く不活性化された環（活性の合計が −2 以下）への置換は、行動2回分。フリーデル・クラフツ反応は、メタ配向の基・NH₂ がある環やピリジンには使えない。</li>
@@ -534,7 +531,7 @@ function showRules(){const box=`<div class="modal" data-act="close"><div class="
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){LOC.info=null;LOC.list=false;LOC.sand=null;if($('#modalv').dataset.k==='rules')$('#modalv').dataset.k='';render();return;}
   if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.pos.ok')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));return;}
   if(e.key==='Enter'&&!e.isComposing&&e.target.id==='code'){e.preventDefault();saveName();joinRoom(e.target.value);}});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='name'){saveName();return;}if(t.dataset&&t.dataset.sk!=null)send({t:'sk',i:+t.dataset.sk,v:t.value});});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='name'){saveName();return;}});
 (function(){let j=null;try{j=sessionStorage.getItem('chk-joined');}catch(e){}const room=new URLSearchParams(location.search).get('room');
   if(room&&(!j||j===room.toUpperCase()))setTimeout(()=>{const c=$('#code');if(c)c.value=room.toUpperCase();if(j)joinRoom(room);},0);})();
 window.addEventListener('beforeunload',e=>{if(amHost()&&V&&V.phase==='play'&&!NET.solo){e.preventDefault();e.returnValue='';}});
