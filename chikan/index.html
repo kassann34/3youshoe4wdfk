@@ -120,7 +120,7 @@ details.rules ul{margin:8px 0 0;padding-left:20px;font-size:14px}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>置換基デュエル</h1><small>骨格に置換基を付けて戦う ・ <span id="ver">試作 v2</span></small></div>
+    <div class="logo"><h1>置換基デュエル</h1><small>骨格に置換基を付けて戦う ・ <span id="ver">試作 v3</span></small></div>
     <div class="row" id="topinfo"></div>
   </header>
   <main id="app"></main>
@@ -137,8 +137,8 @@ details.rules ul{margin:8px 0 0;padding-left:20px;font-size:14px}
    ・手札も場も公開。山札の順番だけ見えない
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chikan-room-';
-const VER=2;
-const HPMAX=20,HANDMAX=6,MKT=4;
+const VER=3;
+const HPMAX=20,HANDMAX=6,MKT=4,HANDMIN=3;
 /* ---------- 置換基 ---------- */
 // dir：配向（op＝オルト・パラ、m＝メタ）、act：活性化（+は電子を与える）、atk：攻撃力、sh：盾、heal：毎ターン回復
 const G={
@@ -163,8 +163,8 @@ const SK={
   benzene:{nm:'ベンゼン',n:6,pos:[1,2,3,4,5,6],het:null,base:1,sh:0,rel:rel6,desc:'6か所に付けられる、いちばん素直な骨格。攻撃 1 から。'},
   pyridine:{nm:'ピリジン',n:6,pos:[2,3,4,5,6],het:{at:1,lab:'N',dir:'m',act:-2},base:1,sh:1,rel:rel6,
     desc:'環の N が電子を引っ張るので不活性。置換はメタ位（3位・5位）へ。フリーデル・クラフツ反応は使えない。盾 +1。'},
-  thiophene:{nm:'チオフェン',n:5,pos:[2,3,4,5],het:{at:1,lab:'S',dir:'op',act:1},base:2,sh:0,rel:rel5,
-    desc:'5員環。S のおかげで反応しやすく、置換は α位（2位・5位）へ。付けられるのは4か所だけだが、攻撃 2 から。'},
+  thiophene:{nm:'チオフェン',n:5,pos:[2,3,4,5],het:{at:1,lab:'S',dir:'op',act:1},base:1,sh:0,rel:rel5,
+    desc:'5員環。S のおかげで反応しやすく、置換は α位（2位・5位）へ。β位（3位・4位）に入れるには、もっと強く活性化する基が要る。'},
 };
 const SKKEYS=['benzene','pyridine','thiophene'];
 /* ---------- カード ---------- */
@@ -180,13 +180,13 @@ const CARDS={
     memo:'ハロゲン化アルキルとルイス酸の <b>AlCl₃</b> から、カルボカチオン（に近いもの）ができて環を攻撃する。付いたアルキル基が環を活性化するので、<b>2つ3つと付きすぎやすい</b>。長い鎖ではカルボカチオンの転位も起こる。ニトロ基などがある<b>不活性な環</b>や、AlCl₃ と結びついてしまう<b>アミノ基のある環・ピリジン</b>では進まない。'},
   fcac:{nm:'フリーデル・クラフツ アシル化',k:'eas',add:'COCH3',fc:1,n:2,ef:'COCH₃ を付ける（攻撃+2）',rg:'CH₃COCl / AlCl₃',
     memo:'酸塩化物と AlCl₃ から<b>アシリウムイオン</b>（CH₃C≡O⁺）ができる。アルキル化と違って転位せず、付いたアシル基が環を<b>不活性化</b>するので1つで止まる。アシル化してから還元すれば、まっすぐなアルキル基を狙って付けられる。不活性な環・アミノ基のある環・ピリジンでは進まない。'},
-  red:{nm:'還元',k:'tf',opp:1,n:3,ef:'NO₂→NH₂、COCH₃→C₂H₅。相手の骨格にも使える',rg:'Sn / HCl、Zn(Hg) / HCl',
+  red:{nm:'還元',k:'tf',opp:1,n:3,ef:'環の NO₂→NH₂、COCH₃→C₂H₅（ぜんぶ）。相手にも使える',rg:'Sn / HCl、Zn(Hg) / HCl',
     memo:'ニトロ基は <b>Sn（や Fe）と塩酸</b>、または <b>H₂ / Pd-C</b> でアミノ基に還元できる。ケトンは<b>クレメンゼン還元</b>（亜鉛アマルガムと塩酸）でアルキル基になる。電子求引基が電子供与基に変わるので、<b>メタ配向がオルト・パラ配向にひっくり返る</b>。「メタ位に入れてから還元する」は合成の定番の作戦。'},
-  ox:{nm:'酸化',k:'tf',opp:1,n:2,ef:'CH₃・C₂H₅→COOH。相手の骨格にも使える',rg:'KMnO₄、加熱',
+  ox:{nm:'酸化',k:'tf',opp:1,n:2,ef:'環の CH₃・C₂H₅→COOH（ぜんぶ）。相手にも使える',rg:'KMnO₄、加熱',
     memo:'<b>過マンガン酸カリウム</b>で加熱すると、ベンジル位に水素があるアルキル側鎖は、鎖の長さによらず<b>カルボキシ基まで</b>酸化される（安息香酸ができる）。オルト・パラ配向の基が<b>メタ配向</b>の基に変わる。'},
-  sand:{nm:'ザンドマイヤー反応',k:'tf',n:2,ef:'NH₂ を Cl・Br・CN・OH のどれかに変える',rg:'NaNO₂ / HCl（0〜5℃）→ CuX',
+  sand:{nm:'ザンドマイヤー反応',k:'tf',n:2,ef:'環の NH₂ をぜんぶ Cl・Br・CN・OH のどれかに',rg:'NaNO₂ / HCl（0〜5℃）→ CuX',
     memo:'アニリンを<b>亜硝酸ナトリウムと塩酸</b>で 0〜5℃ に冷やしながら反応させると<b>ジアゾニウム塩</b> ArN₂⁺ ができる（ジアゾ化）。これに <b>CuCl・CuBr・CuCN</b> を加えると N₂ が抜けて -Cl・-Br・-CN に置き換わる（ザンドマイヤー反応）。水の中で温めればフェノール（-OH）になる。直接は入れにくい基も、<b>アミノ基を経由すれば好きな位置に作れる</b>のが強み。'},
-  desu:{nm:'脱スルホン化',k:'rm',opp:1,n:2,ef:'SO₃H を外す。相手の骨格にも使える',rg:'希H₂SO₄、加熱',
+  desu:{nm:'脱スルホン化',k:'rm',opp:1,n:2,ef:'環の SO₃H をぜんぶ外す。相手にも使える',rg:'希H₂SO₄、加熱',
     memo:'スルホン化は可逆なので、<b>希硫酸の中で加熱</b>（水蒸気を通す）すると SO₃H が外れて元に戻る。スルホ基で位置をふさいでから別の基を付け、最後に外す——ブロッキング基の使い方の仕上げ。'},
   buf:{nm:'緩衝液',k:'def',n:2,ef:'受けるダメージ −3',rg:'酢酸 / 酢酸ナトリウム',
     memo:'弱酸とその塩（たとえば酢酸と酢酸ナトリウム）を混ぜた溶液。酸や塩基を少し加えても、<b>pH がほとんど変わらない</b>。変化を受け止めてやわらげる。'},
@@ -207,11 +207,11 @@ const netAct=sk=>groupsOf(sk).reduce((a,g)=>a+g.act,0);
 // 立体障害：両どなりがどちらも置換基（1,3位のあいだ）
 function hindered(sk,q){const T=SK[sk.t];const nb=T.pos.filter(p=>p!==q&&T.rel(p,q)==='o'&&sk.g[p]);return nb.length>=2;}
 // 求電子置換で付けられる位置
-function easPositions(sk){const T=SK[sk.t],free=T.pos.filter(p=>!sk.g[p]);if(!free.length)return [];
+function easPositions(sk){const T=SK[sk.t],free=T.pos.filter(p=>!sk.g[p]);if(!free.length||netAct(sk)<=-3)return [];// 強すぎる不活性化（活性の合計 −3 以下）では進まない
   const gs=groupsOf(sk);if(!gs.length)return free;
   const top=Math.max(...gs.map(g=>g.act)),lead=gs.filter(g=>g.act===top);
   const ok=free.filter(q=>!hindered(sk,q)&&lead.some(L=>{const r=T.rel(L.at,q);return L.dir==='op'?(r==='o'||r==='p'):r==='m';}));
-  if(ok.length)return ok;const nh=free.filter(q=>!hindered(sk,q));return nh.length?nh:free;}
+  return ok;}// 配向性で決まる場所がなければ、もう付かない
 const fcBlocked=sk=>SK[sk.t].het&&SK[sk.t].het.lab==='N'||Object.values(sk.g).some(k=>G[k].dir==='m'||k==='NH2');
 const easCost=sk=>netAct(sk)<=-2?2:1;
 function pushPull(sk){const T=SK[sk.t];let n=0;const ps=Object.keys(sk.g).map(Number);
@@ -221,6 +221,9 @@ const shieldOf=sks=>sks.reduce((a,sk)=>a+SK[sk.t].sh+Object.values(sk.g).reduce(
 const healOf=sks=>sks.reduce((a,sk)=>a+Object.values(sk.g).reduce((b,k)=>b+(G[k].heal||0),0),0);
 // 変換・除去の対象になる置換基
 const TF={red:{NO2:'NH2',COCH3:'Et'},ox:{CH3:'COOH',Et:'COOH'},sand:{NH2:'*'},desu:{SO3H:null}};
+// 環に付いている当てはまる基を、ぜんぶ変える（外す）。変わったものの説明を返す
+function applyTF(ck,sk,res){const m=TF[ck],out=[];Object.keys(sk.g).forEach(p=>{const from=sk.g[p];if(!(from in m))return;let to=m[from];
+    if(to==='*')to=SANDRES.includes(res)?res:'Cl';if(to==null){delete sk.g[p];out.push(`${p}位の ${G[from].lab} を外した`);}else{sk.g[p]=to;out.push(`${p}位の ${G[from].lab}→${G[to].lab}`);}});return out;}
 // あるカードを、ある骨格に使えるか（使える位置の一覧）
 function targetsFor(ck,sk,mine){const C=CARDS[ck];if(!C||C.k==='def')return [];
   if(C.k==='eas'){if(!mine)return [];if(C.fc&&fcBlocked(sk))return [];return easPositions(sk);}
@@ -256,6 +259,7 @@ function startGame(){
 function draw(){const R=H.R;if(!R.deck.length){if(!R.disc.length)return null;R.deck=shuffle(R.disc.splice(0));log('山札が切れたので、捨て札を混ぜて山札にしました');}return R.deck.pop();}
 function beginTurn(first){const R=H.R,s=R.turn;
   const h=healOf(R.sk[s]);if(h>0&&R.hp[s]<HPMAX){const b=R.hp[s];R.hp[s]=Math.min(HPMAX,R.hp[s]+h);if(R.hp[s]>b)log(`${R.names[s]}は NH₂・OH の力で体力が ${R.hp[s]-b} 回復`);}
+  let nd=0;while(R.hands[s].length<HANDMIN){const d=draw();if(!d)break;R.hands[s].push(d);nd++;}if(nd)log(`${R.names[s]}は山札から ${nd} 枚補充（手札 ${HANDMIN} 枚まで）`);
   R.acts=first?1:2;R.attacked=false;R.phase=R.hands[s].length<HANDMAX&&R.market.length?'take':'act';
   // 氷浴の効果は、その番が終わるまで
   later(400,cpuStep);}
@@ -272,8 +276,8 @@ function useCard(s,hi,o,si,pos,res){const R=H.R;if(R.phase!=='act'||R.turn!==s)r
   const cost=cardCost(ck,sk);if(R.acts<cost)return false;
   const who=R.names[s],tgt=(mine?'自分':'相手')+'の'+SK[sk.t].nm+'の'+pos+'位';
   if(C.k==='eas'){sk.g[pos]=C.add;log(`${who}：${C.nm}で${tgt}に ${G[C.add].lab}${cost>1?'（不活性な環なので行動2回分）':''}`);}
-  else if(C.k==='tf'){const from=sk.g[pos];let to=TF[ck][from];if(to==='*'){to=SANDRES.includes(res)?res:'Cl';}sk.g[pos]=to;log(`${who}：${C.nm}で${tgt}の ${G[from].lab} を ${G[to].lab} に`);}
-  else if(C.k==='rm'){const from=sk.g[pos];delete sk.g[pos];log(`${who}：${C.nm}で${tgt}の ${G[from].lab} を外しました`);}
+  else{// 変換・除去は、その環に付いている当てはまる基ぜんぶに起きる
+    const tg2=(mine?'自分':'相手')+'の'+SK[sk.t].nm,ch=applyTF(ck,sk,res);log(`${who}：${C.nm}で${tg2}の ${ch.join('、')}`);}
   R.hands[s].splice(hi,1);R.disc.push(ck);R.acts-=cost;R.fx={t:'use',o,si,pos};
   afterAct();return true;}
 function attack(s,si){const R=H.R;if(R.phase!=='act'||R.turn!==s||R.attacked||R.acts<1)return false;
@@ -307,9 +311,9 @@ function evalSide(R,s){const o=1-s;const myA=Math.max(...R.sk[s].map(atkOf)),opA
   return (R.hp[s]-R.hp[o])*1.0+myD*2.2-opD*2.0+healOf(R.sk[s])*1.2-healOf(R.sk[o])*.8+R.sk[s].reduce((a,sk)=>a+atkOf(sk),0)*.3;}
 function cpuPlays(R,s){const out=[];R.hands[s].forEach((ck,hi)=>{if(CARDS[ck].k==='def')return;
   for(const o of [s,1-s])R.sk[o].forEach((sk,si)=>{targetsFor(ck,sk,o===s).forEach(pos=>{
-    const ress=ck==='sand'?SANDRES:[null];ress.forEach(res=>{if(cardCost(ck,sk)>R.acts)return;out.push({hi,o,si,pos,res,ck});});});});});return out;}
+    if(CARDS[ck].k!=='eas'&&pos!==targetsFor(ck,sk,o===s)[0])return;const ress=ck==='sand'?SANDRES:[null];ress.forEach(res=>{if(cardCost(ck,sk)>R.acts)return;out.push({hi,o,si,pos,res,ck});});});});});return out;}
 function simUse(R,s,m){const X=clone(R);const sk=X.sk[m.o][m.si],C=CARDS[m.ck];
-  if(C.k==='eas')sk.g[m.pos]=C.add;else if(C.k==='tf'){let to=TF[m.ck][sk.g[m.pos]];if(to==='*')to=m.res;sk.g[m.pos]=to;}else delete sk.g[m.pos];
+  if(C.k==='eas')sk.g[m.pos]=C.add;else applyTF(m.ck,sk,m.res);
   X.hands[s].splice(m.hi,1);X.acts-=cardCost(m.ck,R.sk[m.o][m.si]);return X;}
 function cpuStep(){const R=H&&H.R;if(!R||R.phase==='over')return;
   // 防御
@@ -440,7 +444,7 @@ function hintText(g){if(g.phase==='over')return '';const my=g.turn===g.me;
   if(LOC.sel!=null){const ck=g.hands[g.me][LOC.sel],C=CARDS[ck];
     const n=[0,1].reduce((a,o)=>a+g.sk[o].reduce((b,sk)=>b+targetsFor(ck,sk,o===g.me).length,0),0);
     if(!n)return `「${C.nm}」を使える場所がありません${C.fc?'（不活性な環・アミノ基のある環・ピリジンにはフリーデル・クラフツ反応が使えません）':''}`;
-    return `「${C.nm}」：光っている場所を選んでください${C.k==='eas'?'（配向性で付けられる場所が決まります）':''}`;}
+    return `「${C.nm}」：光っている場所を選んでください${C.k==='eas'?'（配向性で付けられる場所が決まります）':'（その環の当てはまる基がぜんぶ変わります）'}`;}
   return '手札のカードを使うか、骨格で攻撃してください（攻撃は1ターンに1回）';}
 function vPlay(){const g=V.g,me=g.me>=0?g.me:0,op=1-me,my=g.turn===g.me&&g.me>=0;
   const mkt=g.market.map((ck,i)=>cardHTML(ck,{cls:my&&g.phase==='take'?'pick':'',attr:my&&g.phase==='take'?`data-act="take" data-i="${i}"`:''})).join('');
@@ -468,11 +472,11 @@ function vLobby(){const mine=V.players.find(p=>p.id===MYID);
 function rulesHTML(){return `<details class="rules" ${LOC.rules?'open':''}><summary>ルール</summary><ul>
   <li>2人対戦。体力 ${HPMAX} から。相手の体力を 0 にしたら勝ち。</li>
   <li>骨格（ベンゼン・ピリジン・チオフェン）を3体とも持ち、反応カードで置換基を付けて育てる。</li>
-  <li>自分の番：①場のカードを1枚取る ②行動を2回（先攻の最初の番は1回）。行動は「カードを使う」か「骨格で攻撃（1ターン1回）」。</li>
-  <li>付けられる場所は<b>配向性</b>で決まる：いちばん強く活性化する基（NH₂・OH ＞ CH₃・S ＞ ハロゲン・COOH… ＞ NO₂・CN・N）に従う。オルト・パラ配向の基ならオルト位かパラ位、メタ配向ならメタ位。1,3位にある2つの基のあいだは込み合っていて入らない。</li>
-  <li>強く不活性化された環（活性の合計が −2 以下）への置換は、行動2回分。フリーデル・クラフツ反応は、メタ配向の基・NH₂ がある環やピリジンには使えない。</li>
+  <li>自分の番：はじめに手札が3枚になるまで山札から補充 → ①場のカードを1枚取る ②行動を2回（先攻の最初の番は1回）。行動は「カードを使う」か「骨格で攻撃（1ターン1回）」。</li>
+  <li>付けられる場所は<b>配向性</b>で決まる：いちばん強く活性化する基（NH₂・OH ＞ CH₃・S ＞ ハロゲン・COOH… ＞ NO₂・CN・N）に従う。オルト・パラ配向の基ならオルト位かパラ位、メタ配向ならメタ位。1,3位にある2つの基のあいだは込み合っていて入らない。配向性で決まる場所が空いていなければ、もう付かない。</li>
+  <li>強く不活性化された環（活性の合計が −2）への置換は行動2回分、−3 以下ではもう置換できない。フリーデル・クラフツ反応は、メタ配向の基・NH₂ がある環やピリジンには使えない。</li>
   <li>攻撃力＝骨格の基本値＋置換基の攻撃。<b>パラ位に「電子を与える基」と「メタ配向の基」</b>がそろうと（プッシュプル）攻撃 +2。ダメージ＝攻撃力 − 相手の盾（ハロゲン、ピリジン）。NH₂・OH は自分の番のはじめに体力を回復。</li>
-  <li>還元・酸化・脱スルホン化は相手の骨格にも使える。防御札は、相手の攻撃に割り込んで使う。</li>
+  <li>還元・酸化・ザンドマイヤー・脱スルホン化は、選んだ環に付いている当てはまる基<b>ぜんぶ</b>に起きる（実験では環ごと反応させるので）。還元・酸化・脱スルホン化は相手の骨格にも使える。防御札は、相手の攻撃に割り込んで使う。</li>
   <li>手札も場も全部見えている。見えないのは山札の順番だけ。カードの「?」で実験メモが読める。</li></ul></details>`;}
 function listHTML(){return `<div class="modal" data-act="close"><div class="box" data-stop="1" role="dialog" aria-label="カードと置換基の一覧"><div class="row" style="justify-content:space-between"><h2>カードと置換基の一覧</h2><button class="btn small" data-act="close">閉じる</button></div>
   <p class="sub">山札は全部で ${CKEYS.reduce((a,k)=>a+CARDS[k].n,0)} 枚。カードを押すと実験メモが読めます。</p>
