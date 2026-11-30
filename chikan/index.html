@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>置換基デュエル</title>
+<meta name="description" content="骨格に置換基を付けて育て、相手の体力を削る2人対戦カードゲーム。配向性もザンドマイヤー反応もあります">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* 実験台：黒い天板に、試薬びんのラベルのようなカード。電子を与える基は青、引っ張る基は朱、ハロゲンは緑 */
+:root{
+  --bench:#1b2321;--bench2:#141b19;--line:#2d3a37;--ink:#eef2ee;--muted:#9fb1ab;--panel:#202b28;
+  --label:#fbfaf5;--label-ink:#1f2523;--don:#3d7be0;--acc:#e2562f;--hal:#2f9a62;--neu:#8a8f8c;--gold:#f2c14e;--warn:#ff9b8a;--ok:#9be3b5;
+  --font:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;--tf:"Zen Maru Gothic","M PLUS Rounded 1c",sans-serif;
+  color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font-family:var(--font);font-weight:500;line-height:1.6;min-height:100vh;background:radial-gradient(ellipse 90% 60% at 50% 35%,#24302d,var(--bench) 55%,var(--bench2)) fixed,var(--bench)}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:900px;margin:0 auto;padding:12px 12px 90px}
+header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.logo{display:flex;align-items:baseline;gap:10px;margin-right:auto;flex-wrap:wrap}
+.logo h1{margin:0;font-family:var(--tf);font-weight:900;font-size:26px;letter-spacing:.03em}
+.logo small{color:var(--muted);font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 12px;font-size:13px}
+.chip b{font-weight:800;letter-spacing:.12em}
+.card{background:rgba(20,28,26,.78);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:17px;font-weight:800}
+.sub{color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stack>*+*{margin-top:12px}
+label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input[type=text],select{width:100%;border:1.5px solid var(--line);background:#121917;border-radius:10px;padding:10px 12px;font-size:16px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.btn{border:1.5px solid var(--line);background:#26332f;border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer;min-height:44px}
+.btn:hover{border-color:var(--gold)}
+.btn.primary{background:var(--gold);color:#2b2205;border-color:var(--gold)}
+.btn.red{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{min-height:34px;padding:4px 12px;font-size:13px}
+.err{color:var(--warn);font-size:14px}
+.code{font-size:30px;font-weight:800;letter-spacing:.2em;color:var(--gold)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.plist li{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#121917}
+details.rules summary{cursor:pointer;font-weight:800}
+details.rules ul{margin:8px 0 0;padding-left:20px;font-size:14px}
+/* 盤 */
+.side{border:1px solid var(--line);border-radius:16px;padding:10px;background:rgba(14,20,18,.55)}
+.side.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.who .nm{font-weight:800;font-size:16px}
+.hp{flex:1;min-width:140px;display:flex;align-items:center;gap:8px}
+.hpbar{flex:1;height:12px;border-radius:999px;background:#0e1513;border:1px solid var(--line);overflow:hidden}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#e2562f,#f2c14e 50%,#5bd08a);background-size:300% 100%;transition:width .4s}
+.hpn{font-weight:900;font-size:20px;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
+.tag{font-size:12px;border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.sh{color:#bfe9cf;border-color:#2f6b4c}.tag.hl{color:#c4dbff;border-color:#33558c}
+.sks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}
+.sk{position:relative;border:1px solid var(--line);border-radius:14px;padding:6px 6px 8px;background:#151d1b}
+.sk .t{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:0 4px}
+.sk .t b{font-size:14px}
+.atk{font-weight:900;font-size:18px;color:var(--gold);font-variant-numeric:tabular-nums}
+.atk small{font-size:11px;color:var(--muted);font-weight:700;margin-right:2px}
+.sk svg{display:block;width:100%;height:auto;max-height:190px}
+.sk .bt{display:flex;justify-content:center;margin-top:2px;min-height:34px}
+.sk.stun::after{content:"氷浴中（次の番は攻撃できない）";position:absolute;left:8px;right:8px;bottom:6px;text-align:center;font-size:11px;color:#9fd8ff}
+.hand{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.mid{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px;margin:10px 0}
+.mkt{display:flex;gap:8px;flex-wrap:wrap}
+.pile{display:grid;gap:6px;align-content:start;font-size:13px}
+.log{font-size:13px;color:var(--muted);max-height:120px;overflow:auto;border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+.log div:first-child{color:var(--ink)}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.acts{font-weight:800}
+.acts i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--gold);margin-right:3px;vertical-align:-2px}
+.acts i.u{background:#3a4743}
+.hint{font-size:13px;color:#ffe9a8;min-height:1.4em}
+/* カード（試薬びんのラベル） */
+.rc{position:relative;display:flex;flex-direction:column;justify-content:flex-start;width:118px;min-height:132px;border-radius:12px;background:var(--label);color:var(--label-ink);border:0;padding:0 0 6px;text-align:left;cursor:pointer;box-shadow:0 2px 0 #b9b6aa,0 6px 14px rgba(0,0,0,.35);overflow:hidden;flex:none}
+.rc .band{height:22px;padding:2px 8px;font-size:11px;font-weight:800;color:#fff;letter-spacing:.05em}
+.rc.k-eas .band{background:#c8571f}.rc.k-tf .band{background:#4a5bd0}.rc.k-rm .band{background:#7a6a3a}.rc.k-def .band{background:#2b8a5a}
+.rc .nm{font-family:var(--tf);font-weight:900;font-size:15px;line-height:1.25;padding:4px 8px 0}
+.rc .ef{font-size:11.5px;line-height:1.4;padding:3px 8px 0;color:#3b423f}
+.rc .rg{font-size:10.5px;color:#7a807c;padding:2px 8px 0}
+.rc .i{position:absolute;right:4px;top:2px;width:20px;height:18px;border-radius:6px;background:rgba(255,255,255,.25);color:#fff;font-size:12px;font-weight:900;line-height:18px;text-align:center}
+.rc.sel{outline:3px solid var(--gold);outline-offset:2px;transform:translateY(-4px)}
+.rc.dim{opacity:.55}
+.rc.mini{width:86px;min-height:62px;cursor:default}.rc.mini .nm{font-size:12.5px}.rc.mini .ef,.rc.mini .rg{display:none}.rc.mini .band{height:16px;font-size:9.5px;padding:1px 6px}
+.rc.mini.clk{cursor:pointer}
+.rc.pick{outline:3px dashed var(--gold);outline-offset:2px}
+/* 骨格の図 */
+.pos{cursor:default}
+.pos.ok{cursor:pointer}
+.pos.ok circle.hit{fill:rgba(242,193,78,.22);stroke:var(--gold);stroke-width:2;stroke-dasharray:4 3;animation:spin 6s linear infinite}
+@keyframes spin{to{stroke-dashoffset:-42}}
+.pos.ok:hover circle.hit{fill:rgba(242,193,78,.45)}
+.flash{animation:fl 1s ease-out}
+@keyframes fl{0%{filter:drop-shadow(0 0 10px #f2c14e)}100%{filter:none}}
+/* モーダル */
+.modal{position:fixed;inset:0;background:rgba(5,10,9,.66);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+.modal .box{background:#1d2725;border:1px solid var(--line);border-radius:18px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:16px}
+.modal h2{margin:0;font-size:20px}
+.memo{background:var(--label);color:var(--label-ink);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.7;margin-top:10px}
+.memo b{color:#9a3d14}
+.clist{display:grid;gap:8px;margin-top:10px}
+.clist .ci{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:start;border-bottom:1px solid var(--line);padding-bottom:8px}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.glist div{border:1px solid var(--line);border-radius:10px;padding:5px 8px;font-size:12.5px}
+.big{font-size:44px;font-weight:900;color:var(--gold);text-align:center;line-height:1.1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0d1412;border:1px solid var(--gold);border-radius:999px;padding:8px 18px;font-size:14px;z-index:30}
+@media (max-width:640px){.mid{grid-template-columns:minmax(0,1fr)}.rc{width:104px;min-height:122px}.rc .ef{font-size:11px}.sks{gap:6px}.logo h1{font-size:21px}}
+@media (prefers-reduced-motion:reduce){.pos.ok circle.hit{animation:none}.flash{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><h1>置換基デュエル</h1><small>骨格に置換基を付けて戦う ・ <span id="ver">試作 v1</span></small></div>
+    <div class="row" id="topinfo"></div>
+  </header>
+  <main id="app"></main>
+</div>
+<div id="modalv"></div>
+<div id="toast" hidden></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* 置換基デュエル
+   ・2人対戦。体力20。相手の体力を0にしたら勝ち
+   ・それぞれ骨格（ベンゼン・ピリジン・チオフェン）を2体持ち、反応カードで置換基を付けて育てる
+   ・付ける場所は配向性で決まる（いちばん強く活性化する基に従う）。1,3位のあいだは込み合っていて入らない
+   ・電子を引っ張る基は攻撃力、ハロゲンは盾、NH2・OH は毎ターン回復。パラ位の供与基と求引基の組（プッシュプル）は攻撃+2
+   ・手札も場も公開。山札の順番だけ見えない
+   部屋主が山札・手札・CPU を持つ */
+const PREFIX='chikan-room-';
+const VER=1;
+const HPMAX=20,HANDMAX=6,MKT=4;
+/* ---------- 置換基 ---------- */
+// dir：配向（op＝オルト・パラ、m＝メタ）、act：活性化（+は電子を与える）、atk：攻撃力、sh：盾、heal：毎ターン回復
+const G={
+  NH2:{lab:'NH₂',nm:'アミノ基',dir:'op',act:2,atk:0,heal:1,col:'don'},
+  OH:{lab:'OH',nm:'ヒドロキシ基',dir:'op',act:2,atk:0,heal:1,col:'don'},
+  CH3:{lab:'CH₃',nm:'メチル基',dir:'op',act:1,atk:1,col:'don'},
+  Et:{lab:'C₂H₅',nm:'エチル基',dir:'op',act:1,atk:1,col:'don'},
+  Cl:{lab:'Cl',nm:'クロロ基',dir:'op',act:-1,atk:0,sh:1,col:'hal'},
+  Br:{lab:'Br',nm:'ブロモ基',dir:'op',act:-1,atk:0,sh:1,col:'hal'},
+  COCH3:{lab:'COCH₃',nm:'アセチル基',dir:'m',act:-1,atk:2,col:'acc'},
+  COOH:{lab:'COOH',nm:'カルボキシ基',dir:'m',act:-1,atk:2,acid:1,col:'acc'},
+  SO3H:{lab:'SO₃H',nm:'スルホ基',dir:'m',act:-1,atk:1,acid:1,col:'acc'},
+  CN:{lab:'CN',nm:'シアノ基',dir:'m',act:-2,atk:3,col:'acc'},
+  NO2:{lab:'NO₂',nm:'ニトロ基',dir:'m',act:-2,atk:3,col:'acc'},
+};
+/* ---------- 骨格 ---------- */
+// pos：置換できる位置、het：環の中のヘテロ原子（配向の決まりに参加する）、rel：2つの位置の関係
+const rel6=(a,b)=>{const d=Math.min(Math.abs(a-b),6-Math.abs(a-b));return d===1?'o':d===2?'m':d===3?'p':null;};
+const REL5={'1-2':'o','1-5':'o','1-3':'m','1-4':'m','2-3':'o','3-4':'o','4-5':'o','2-4':'m','3-5':'m','2-5':'p'};
+const rel5=(a,b)=>REL5[Math.min(a,b)+'-'+Math.max(a,b)]||null;
+const SK={
+  benzene:{nm:'ベンゼン',n:6,pos:[1,2,3,4,5,6],het:null,base:1,sh:0,rel:rel6,desc:'6か所に付けられる、いちばん素直な骨格。攻撃 1 から。'},
+  pyridine:{nm:'ピリジン',n:6,pos:[2,3,4,5,6],het:{at:1,lab:'N',dir:'m',act:-2},base:1,sh:1,rel:rel6,
+    desc:'環の N が電子を引っ張るので不活性。置換はメタ位（3位・5位）へ。フリーデル・クラフツ反応は使えない。盾 +1。'},
+  thiophene:{nm:'チオフェン',n:5,pos:[2,3,4,5],het:{at:1,lab:'S',dir:'op',act:1},base:2,sh:0,rel:rel5,
+    desc:'5員環。S のおかげで反応しやすく、置換は α位（2位・5位）へ。付けられるのは4か所だけだが、攻撃 2 から。'},
+};
+const SKKEYS=['benzene','pyridine','thiophene'];
+/* ---------- カード ---------- */
+// k：eas＝求電子置換で付ける、tf＝変換、rm＝外す、def＝防御（相手の攻撃に割り込んで使う）
+const CARDS={
+  nitr:{nm:'ニトロ化',k:'eas',add:'NO2',n:3,ef:'NO₂ を付ける（攻撃+3）',rg:'濃HNO₃ / 濃H₂SO₄',
+    memo:'濃硝酸と濃硫酸を混ぜた<b>混酸</b>を使う。硫酸が硝酸をプロトン化し、水が抜けて<b>ニトロニウムイオン NO₂⁺</b> ができる。これがベンゼン環のπ電子を攻撃し、σ錯体（アレーニウムイオン）を経て H⁺ が抜け、芳香族性が戻る（芳香族求電子置換反応）。ニトロ基は強い電子求引基なので、環を<b>不活性化</b>し、次の置換は<b>メタ位</b>へ向かう。'},
+  brom:{nm:'ブロモ化',k:'eas',add:'Br',n:2,ef:'Br を付ける（盾+1）',rg:'Br₂ / FeBr₃',
+    memo:'臭素だけではベンゼンと反応しにくいので、ルイス酸の <b>FeBr₃</b> を加える。FeBr₃ が Br₂ を分極させ、Br⁺ に近い求電子剤にする。ハロゲンは誘起効果で環を少し<b>不活性化</b>するが、非共有電子対の共鳴で<b>オルト・パラ配向</b>になる、ちょっと変わった置換基。'},
+  sulf:{nm:'スルホン化',k:'eas',add:'SO3H',n:2,ef:'SO₃H を付ける（攻撃+1）。あとで外せる',rg:'発煙硫酸（SO₃ / H₂SO₄）',
+    memo:'発煙硫酸に溶けている <b>SO₃</b> が求電子剤。ほかの求電子置換と違って<b>可逆反応</b>で、希硫酸と加熱すると外れる。そのため、入ってほしくない位置を一時的にふさぐ<b>ブロッキング基（保護基）</b>として使われる。'},
+  fcal:{nm:'フリーデル・クラフツ アルキル化',k:'eas',add:'CH3',fc:1,n:2,ef:'CH₃ を付ける（攻撃+1）',rg:'CH₃Cl / AlCl₃',
+    memo:'ハロゲン化アルキルとルイス酸の <b>AlCl₃</b> から、カルボカチオン（に近いもの）ができて環を攻撃する。付いたアルキル基が環を活性化するので、<b>2つ3つと付きすぎやすい</b>。長い鎖ではカルボカチオンの転位も起こる。ニトロ基などがある<b>不活性な環</b>や、AlCl₃ と結びついてしまう<b>アミノ基のある環・ピリジン</b>では進まない。'},
+  fcac:{nm:'フリーデル・クラフツ アシル化',k:'eas',add:'COCH3',fc:1,n:2,ef:'COCH₃ を付ける（攻撃+2）',rg:'CH₃COCl / AlCl₃',
+    memo:'酸塩化物と AlCl₃ から<b>アシリウムイオン</b>（CH₃C≡O⁺）ができる。アルキル化と違って転位せず、付いたアシル基が環を<b>不活性化</b>するので1つで止まる。アシル化してから還元すれば、まっすぐなアルキル基を狙って付けられる。不活性な環・アミノ基のある環・ピリジンでは進まない。'},
+  red:{nm:'還元',k:'tf',opp:1,n:3,ef:'NO₂→NH₂、COCH₃→C₂H₅。相手の骨格にも使える',rg:'Sn / HCl、Zn(Hg) / HCl',
+    memo:'ニトロ基は <b>Sn（や Fe）と塩酸</b>、または <b>H₂ / Pd-C</b> でアミノ基に還元できる。ケトンは<b>クレメンゼン還元</b>（亜鉛アマルガムと塩酸）でアルキル基になる。電子求引基が電子供与基に変わるので、<b>メタ配向がオルト・パラ配向にひっくり返る</b>。「メタ位に入れてから還元する」は合成の定番の作戦。'},
+  ox:{nm:'酸化',k:'tf',opp:1,n:2,ef:'CH₃・C₂H₅→COOH。相手の骨格にも使える',rg:'KMnO₄、加熱',
+    memo:'<b>過マンガン酸カリウム</b>で加熱すると、ベンジル位に水素があるアルキル側鎖は、鎖の長さによらず<b>カルボキシ基まで</b>酸化される（安息香酸ができる）。オルト・パラ配向の基が<b>メタ配向</b>の基に変わる。'},
+  sand:{nm:'ザンドマイヤー反応',k:'tf',n:2,ef:'NH₂ を Cl・Br・CN・OH のどれかに変える',rg:'NaNO₂ / HCl（0〜5℃）→ CuX',
+    memo:'アニリンを<b>亜硝酸ナトリウムと塩酸</b>で 0〜5℃ に冷やしながら反応させると<b>ジアゾニウム塩</b> ArN₂⁺ ができる（ジアゾ化）。これに <b>CuCl・CuBr・CuCN</b> を加えると N₂ が抜けて -Cl・-Br・-CN に置き換わる（ザンドマイヤー反応）。水の中で温めればフェノール（-OH）になる。直接は入れにくい基も、<b>アミノ基を経由すれば好きな位置に作れる</b>のが強み。'},
+  desu:{nm:'脱スルホン化',k:'rm',opp:1,n:2,ef:'SO₃H を外す。相手の骨格にも使える',rg:'希H₂SO₄、加熱',
+    memo:'スルホン化は可逆なので、<b>希硫酸の中で加熱</b>（水蒸気を通す）すると SO₃H が外れて元に戻る。スルホ基で位置をふさいでから別の基を付け、最後に外す——ブロッキング基の使い方の仕上げ。'},
+  buf:{nm:'緩衝液',k:'def',n:2,ef:'受けるダメージ −3',rg:'酢酸 / 酢酸ナトリウム',
+    memo:'弱酸とその塩（たとえば酢酸と酢酸ナトリウム）を混ぜた溶液。酸や塩基を少し加えても、<b>pH がほとんど変わらない</b>。変化を受け止めてやわらげる。'},
+  neu:{nm:'中和',k:'def',n:2,ef:'ダメージ −2。攻撃してきた骨格の COOH か SO₃H を1つ外す',rg:'NaHCO₃ aq',
+    memo:'酸と塩基が反応して塩と水になる。カルボン酸やスルホン酸は<b>炭酸水素ナトリウム水溶液</b>などの塩基で<b>塩</b>になり、水に溶けるようになる。分液すれば、酸性の化合物だけを水層に取り除ける。'},
+  qn:{nm:'クエンチ',k:'def',n:1,ef:'この攻撃を止める',rg:'飽和 NH₄Cl aq',
+    memo:'反応を<b>止める</b>操作。水や飽和塩化アンモニウム水溶液などを加えて、残っている反応性の高い試薬（有機リチウムやグリニャール試薬など）を失活させる。'},
+  ice:{nm:'氷浴',k:'def',n:1,ef:'ダメージ −1。攻撃してきた骨格は次の番に攻撃できない',rg:'氷 / 0℃',
+    memo:'発熱する反応や、ジアゾニウム塩のように不安定な中間体を扱うときは、<b>0℃ 付近に冷やして</b>反応をゆっくりにする。温度が10℃上がると、反応の速さはおよそ2〜3倍になる。'},
+};
+const CKEYS=Object.keys(CARDS);
+const KLAB={eas:'付ける（求電子置換）',tf:'変える',rm:'外す',def:'防御（割り込み）'},KSH={eas:'付ける',tf:'変える',rm:'外す',def:'防御'};
+const SANDRES=['Cl','Br','CN','OH'];
+/* ---------- ルールの計算（部屋主と画面で共通） ---------- */
+const groupsOf=sk=>{const T=SK[sk.t],out=[];if(T.het)out.push({at:T.het.at,dir:T.het.dir,act:T.het.act,het:1});
+  for(const p in sk.g){const g=G[sk.g[p]];out.push({at:+p,dir:g.dir,act:g.act,k:sk.g[p]});}return out;};
+const netAct=sk=>groupsOf(sk).reduce((a,g)=>a+g.act,0);
+// 立体障害：両どなりがどちらも置換基（1,3位のあいだ）
+function hindered(sk,q){const T=SK[sk.t];const nb=T.pos.filter(p=>p!==q&&T.rel(p,q)==='o'&&sk.g[p]);return nb.length>=2;}
+// 求電子置換で付けられる位置
+function easPositions(sk){const T=SK[sk.t],free=T.pos.filter(p=>!sk.g[p]);if(!free.length)return [];
+  const gs=groupsOf(sk);if(!gs.length)return free;
+  const top=Math.max(...gs.map(g=>g.act)),lead=gs.filter(g=>g.act===top);
+  const ok=free.filter(q=>!hindered(sk,q)&&lead.some(L=>{const r=T.rel(L.at,q);return L.dir==='op'?(r==='o'||r==='p'):r==='m';}));
+  if(ok.length)return ok;const nh=free.filter(q=>!hindered(sk,q));return nh.length?nh:free;}
+const fcBlocked=sk=>SK[sk.t].het&&SK[sk.t].het.lab==='N'||Object.values(sk.g).some(k=>G[k].dir==='m'||k==='NH2');
+const easCost=sk=>netAct(sk)<=-2?2:1;
+function pushPull(sk){const T=SK[sk.t];let n=0;const ps=Object.keys(sk.g).map(Number);
+  for(const a of ps)for(const b of ps)if(a<b&&T.rel(a,b)==='p'){const A=G[sk.g[a]],B=G[sk.g[b]];if((A.act>=1&&B.dir==='m')||(B.act>=1&&A.dir==='m'))n++;}return n;}
+const atkOf=sk=>SK[sk.t].base+Object.values(sk.g).reduce((a,k)=>a+(G[k].atk||0),0)+2*pushPull(sk);
+const shieldOf=sks=>sks.reduce((a,sk)=>a+SK[sk.t].sh+Object.values(sk.g).reduce((b,k)=>b+(G[k].sh||0),0),0);
+const healOf=sks=>sks.reduce((a,sk)=>a+Object.values(sk.g).reduce((b,k)=>b+(G[k].heal||0),0),0);
+// 変換・除去の対象になる置換基
+const TF={red:{NO2:'NH2',COCH3:'Et'},ox:{CH3:'COOH',Et:'COOH'},sand:{NH2:'*'},desu:{SO3H:null}};
+// あるカードを、ある骨格に使えるか（使える位置の一覧）
+function targetsFor(ck,sk,mine){const C=CARDS[ck];if(!C||C.k==='def')return [];
+  if(C.k==='eas'){if(!mine)return [];if(C.fc&&fcBlocked(sk))return [];return easPositions(sk);}
+  if(!mine&&!C.opp)return [];const m=TF[ck];return Object.keys(sk.g).map(Number).filter(p=>sk.g[p] in m);}
+const cardCost=(ck,sk)=>CARDS[ck].k==='eas'?easCost(sk):1;
+
+/* ---------- 共通 ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean=(s,n)=>String(s==null?'':s).replace(/\s+/g,' ').trim().slice(0,n);
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+let TOK=null;try{TOK=sessionStorage.getItem('chk-tok');}catch(e){}
+if(!TOK){TOK='t'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{sessionStorage.setItem('chk-tok',TOK);}catch(e){}}
+let NAME=store.get('chk-name')||'';
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const NET={role:null,peer:null,conn:null,conns:[],code:null,status:'',solo:false};
+let H=null,V=null,MYID=null,LASTKEY='';
+
+/* ---------- 部屋主：状態 ---------- */
+function hostInit(){H={phase:'lobby',players:[],hostId:null,R:null,nid:1};}
+function addPlayer(tok,name,cpu){const id='p'+(H.nid++);H.players.push({id,tok,name:clean(name,12)||(cpu?'CPU':'ななし'),online:true,cpu:!!cpu,sks:cpu?[SKKEYS[Math.floor(Math.random()*3)],SKKEYS[Math.floor(Math.random()*3)]]:['benzene','benzene']});return id;}
+const seatOf=pid=>H.R?H.R.pids.indexOf(pid):-1;
+function log(t){const R=H.R;R.log.unshift(t);if(R.log.length>40)R.log.pop();}
+function startGame(){
+  if(H.players.length<2){if(!H.players.some(p=>p.cpu))addPlayer(null,'CPU',true);}
+  const ps=H.players.slice(0,2);shuffle(ps);
+  const deck=[];CKEYS.forEach(k=>{for(let i=0;i<CARDS[k].n;i++)deck.push(k);});shuffle(deck);
+  H.R={pids:ps.map(p=>p.id),names:ps.map(p=>p.name),hp:[HPMAX,HPMAX],sk:ps.map(p=>p.sks.map(t=>({t,g:{}}))),hands:[[],[]],deck,disc:[],market:deck.splice(0,MKT),
+    turn:0,phase:'take',acts:1,attacked:false,stun:{},pend:null,log:[],win:-1,first:true,fx:null,tn:1};
+  // はじめの手札：2枚ずつ
+  for(let s=0;s<2;s++)for(let i=0;i<2;i++)H.R.hands[s].push(draw());
+  H.phase='play';log(`${ps[0].name}の先攻（最初の番は行動1回）`);beginTurn(true);}
+function draw(){const R=H.R;if(!R.deck.length){if(!R.disc.length)return null;R.deck=shuffle(R.disc.splice(0));log('山札が切れたので、捨て札を混ぜて山札にしました');}return R.deck.pop();}
+function beginTurn(first){const R=H.R,s=R.turn;
+  const h=healOf(R.sk[s]);if(h>0&&R.hp[s]<HPMAX){const b=R.hp[s];R.hp[s]=Math.min(HPMAX,R.hp[s]+h);if(R.hp[s]>b)log(`${R.names[s]}は NH₂・OH の力で体力が ${R.hp[s]-b} 回復`);}
+  R.acts=first?1:2;R.attacked=false;R.phase=R.hands[s].length<HANDMAX&&R.market.length?'take':'act';
+  // 氷浴の効果は、その番が終わるまで
+  later(400,cpuStep);}
+function endTurn(){const R=H.R;if(R.phase==='over')return;const s=R.turn;
+  Object.keys(R.stun).forEach(k=>{if(R.stun[k]<=R.tn)delete R.stun[k];});
+  R.turn=1-s;R.tn++;R.first=false;beginTurn(false);}
+function take(s,i){const R=H.R;if(R.phase!=='take'||R.turn!==s)return;const k=R.market[i];if(k==null)return;
+  R.hands[s].push(k);R.market.splice(i,1);const d=draw();if(d)R.market.splice(i,0,d);
+  log(`${R.names[s]}が場から「${CARDS[k].nm}」を取りました`);R.phase='act';R.fx={t:'take',s};}
+function useCard(s,hi,o,si,pos,res){const R=H.R;if(R.phase!=='act'||R.turn!==s)return false;
+  const ck=R.hands[s][hi];if(!ck)return false;const C=CARDS[ck];if(C.k==='def')return false;
+  const sk=R.sk[o]&&R.sk[o][si];if(!sk)return false;const mine=o===s;
+  if(!targetsFor(ck,sk,mine).includes(pos))return false;
+  const cost=cardCost(ck,sk);if(R.acts<cost)return false;
+  const who=R.names[s],tgt=(mine?'自分':'相手')+'の'+SK[sk.t].nm+'の'+pos+'位';
+  if(C.k==='eas'){sk.g[pos]=C.add;log(`${who}：${C.nm}で${tgt}に ${G[C.add].lab}${cost>1?'（不活性な環なので行動2回分）':''}`);}
+  else if(C.k==='tf'){const from=sk.g[pos];let to=TF[ck][from];if(to==='*'){to=SANDRES.includes(res)?res:'Cl';}sk.g[pos]=to;log(`${who}：${C.nm}で${tgt}の ${G[from].lab} を ${G[to].lab} に`);}
+  else if(C.k==='rm'){const from=sk.g[pos];delete sk.g[pos];log(`${who}：${C.nm}で${tgt}の ${G[from].lab} を外しました`);}
+  R.hands[s].splice(hi,1);R.disc.push(ck);R.acts-=cost;R.fx={t:'use',o,si,pos};
+  afterAct();return true;}
+function attack(s,si){const R=H.R;if(R.phase!=='act'||R.turn!==s||R.attacked||R.acts<1)return false;
+  const sk=R.sk[s][si];if(!sk||R.stun[s+':'+si])return false;const a=atkOf(sk),o=1-s,sh=shieldOf(R.sk[o]);
+  R.attacked=true;R.acts--;const dmg=Math.max(0,a-sh);
+  R.pend={from:s,si,a,sh,dmg};log(`${R.names[s]}の${SK[sk.t].nm}が攻撃！（攻撃 ${a} − 盾 ${sh}）`);
+  if(R.hands[o].some(k=>CARDS[k].k==='def')&&dmg>0){R.phase='def';R.fx={t:'atk',s,si};later(700,cpuStep);}
+  else resolveAttack(null);return true;}
+function defend(s,hi){const R=H.R;if(R.phase!=='def'||!R.pend||1-R.pend.from!==s)return;
+  let ck=null;if(hi!=null&&hi>=0){ck=R.hands[s][hi];if(!ck||CARDS[ck].k!=='def')return;R.hands[s].splice(hi,1);R.disc.push(ck);}
+  resolveAttack(ck);}
+function resolveAttack(ck){const R=H.R,P=R.pend,o=1-P.from;let dmg=P.dmg;const sk=R.sk[P.from][P.si];
+  if(ck){const nm=CARDS[ck].nm;
+    if(ck==='buf')dmg=Math.max(0,dmg-3);
+    if(ck==='neu'){dmg=Math.max(0,dmg-2);const ac=Object.keys(sk.g).filter(p=>G[sk.g[p]].acid).sort((a,b)=>G[sk.g[b]].atk-G[sk.g[a]].atk)[0];if(ac!=null){log(`${R.names[o]}の中和で、${SK[sk.t].nm}の ${G[sk.g[ac]].lab} が外れました`);delete sk.g[ac];}}
+    if(ck==='qn')dmg=0;
+    if(ck==='ice'){dmg=Math.max(0,dmg-1);R.stun[P.from+':'+P.si]=R.tn+2;}
+    log(`${R.names[o]}は「${nm}」で受けた`);}
+  R.hp[o]=Math.max(0,R.hp[o]-dmg);log(`${R.names[o]}に ${dmg} ダメージ（のこり ${R.hp[o]}）`);
+  R.pend=null;R.fx={t:'hit',o,dmg};R.phase='act';
+  if(R.hp[o]<=0){R.phase='over';R.win=P.from;log(`${R.names[P.from]}の勝ち！`);return;}
+  afterAct();}
+function afterAct(){const R=H.R;if(R.phase==='over')return;if(R.acts<=0)later(900,()=>{if(H.R===R&&R.phase==='act'&&R.acts<=0){endTurn();push();}});else later(500,cpuStep);}
+let TMR=[];function later(ms,f){TMR.push(setTimeout(()=>{if(!H)return;f();},ms));}
+function clearLater(){TMR.forEach(clearTimeout);TMR=[];}
+
+/* ---------- CPU ---------- */
+const clone=o=>JSON.parse(JSON.stringify(o));
+function evalSide(R,s){const o=1-s;const myA=Math.max(...R.sk[s].map(atkOf)),opA=Math.max(...R.sk[o].map(atkOf));
+  const myD=Math.max(0,myA-shieldOf(R.sk[o])),opD=Math.max(0,opA-shieldOf(R.sk[s]));
+  return (R.hp[s]-R.hp[o])*1.0+myD*2.2-opD*2.0+healOf(R.sk[s])*1.2-healOf(R.sk[o])*.8+R.sk[s].reduce((a,sk)=>a+atkOf(sk),0)*.3;}
+function cpuPlays(R,s){const out=[];R.hands[s].forEach((ck,hi)=>{if(CARDS[ck].k==='def')return;
+  for(const o of [s,1-s])R.sk[o].forEach((sk,si)=>{targetsFor(ck,sk,o===s).forEach(pos=>{
+    const ress=ck==='sand'?SANDRES:[null];ress.forEach(res=>{if(cardCost(ck,sk)>R.acts)return;out.push({hi,o,si,pos,res,ck});});});});});return out;}
+function simUse(R,s,m){const X=clone(R);const sk=X.sk[m.o][m.si],C=CARDS[m.ck];
+  if(C.k==='eas')sk.g[m.pos]=C.add;else if(C.k==='tf'){let to=TF[m.ck][sk.g[m.pos]];if(to==='*')to=m.res;sk.g[m.pos]=to;}else delete sk.g[m.pos];
+  X.hands[s].splice(m.hi,1);X.acts-=cardCost(m.ck,R.sk[m.o][m.si]);return X;}
+function cpuStep(){const R=H&&H.R;if(!R||R.phase==='over')return;
+  // 防御
+  if(R.phase==='def'){const d=1-R.pend.from;const P=H.players.find(p=>p.id===R.pids[d]);if(!P||!P.cpu)return;
+    const dmg=R.pend.dmg,h=R.hands[d];let pick=-1;const has=k=>h.indexOf(k);
+    if(dmg>=6&&has('qn')>=0)pick=has('qn');else if(dmg>=3&&has('buf')>=0)pick=has('buf');else if(dmg>=2&&has('neu')>=0)pick=has('neu');else if(dmg>=4&&has('ice')>=0)pick=has('ice');
+    else if(dmg>=R.hp[d]){pick=['qn','buf','neu','ice'].map(has).find(i=>i>=0);if(pick==null)pick=-1;}
+    defend(d,pick);push();return;}
+  const s=R.turn,P=H.players.find(p=>p.id===R.pids[s]);if(!P||!P.cpu)return;
+  if(R.phase==='take'){let best=0,bv=-1e9;R.market.forEach((ck,i)=>{const X=clone(R);X.hands[s].push(ck);X.acts=2;
+      const v=CARDS[ck].k==='def'?2.5+(Math.max(...R.sk[1-s].map(atkOf))>4?2:0):Math.max(0,...cpuPlays(X,s).filter(m=>m.ck===ck).map(m=>evalSide(simUse(X,s,m),s)-evalSide(X,s)));
+      if(v>bv){bv=v;best=i;}});take(s,best);push();later(600,cpuStep);return;}
+  if(R.phase!=='act')return;
+  const base=evalSide(R,s);let bm=null,bv=0.4;
+  cpuPlays(R,s).forEach(m=>{const v=evalSide(simUse(R,s,m),s)-base-(cardCost(m.ck,R.sk[m.o][m.si])-1)*1.2;if(v>bv){bv=v;bm=m;}});
+  // 攻撃：残りの行動が1なら先に考える
+  let ai=-1,ad=0;if(!R.attacked)R.sk[s].forEach((sk,si)=>{if(R.stun[s+':'+si])return;const d=atkOf(sk)-shieldOf(R.sk[1-s]);if(d>ad){ad=d;ai=si;}});
+  if(ai>=0&&(R.acts===1&&(!bm||ad*2.2>=bv)||!bm)){attack(s,ai);push();return;}
+  if(bm){useCard(s,bm.hi,bm.o,bm.si,bm.pos,bm.res);push();return;}
+  endTurn();push();}
+
+/* ---------- 部屋主：受け付け ---------- */
+function pubFor(pid){const base={ver:VER,phase:H.phase,players:H.players.map(p=>({id:p.id,name:p.name,online:p.online,cpu:p.cpu,sks:p.sks})),host:H.hostId};
+  const R=H.R;if(H.phase==='play'&&R){base.g={pids:R.pids,names:R.names,hp:R.hp,sk:R.sk,hands:R.hands,market:R.market,deckN:R.deck.length,discN:R.disc.length,
+    turn:R.turn,phase:R.phase,acts:R.acts,attacked:R.attacked,stun:R.stun,pend:R.pend,log:R.log.slice(0,14),win:R.win,me:R.pids.indexOf(pid),fx:R.fx,tn:R.tn,first:R.first};}
+  return base;}
+function push(){if(!H)return;NET.conns.forEach(c=>sendTo(c,{t:'view',v:pubFor(c._pid),you:c._pid||null}));setView(pubFor(H.hostId),H.hostId);}
+function act(pid,m){if(!H||!m)return;const isHost=pid===H.hostId,R=H.R,s=R&&H.phase==='play'?seatOf(pid):-1;
+  switch(m.t){
+    case 'sk':{if(H.phase!=='lobby')return;const P=H.players.find(p=>p.id===pid);const i=+m.i;if(!P||!(i===0||i===1)||!SKKEYS.includes(m.v))return;P.sks[i]=m.v;break;}
+    case 'start':if(isHost&&H.phase==='lobby')startGame();break;
+    case 'take':if(s>=0){if(+m.i<0){if(R.phase==='take'&&R.turn===s){R.phase='act';later(300,cpuStep);}}else take(s,+m.i);}break;
+    case 'use':if(s>=0)useCard(s,+m.hi,+m.o,+m.si,+m.pos,m.res);break;
+    case 'attack':if(s>=0)attack(s,+m.si);break;
+    case 'defend':if(s>=0)defend(s,m.hi==null?null:+m.hi);break;
+    case 'end':if(s>=0&&R.turn===s&&(R.phase==='act'||R.phase==='take'))endTurn();break;
+    case 'lobby':if(isHost&&H.phase==='play'&&R&&R.phase==='over'){clearLater();H.phase='lobby';H.R=null;H.players=H.players.filter(p=>p.online&&!p.cpu);}break;
+    case 'again':if(isHost&&H.phase==='play'&&R&&R.phase==='over'){clearLater();startGame();}break;
+    default:return;}
+  push();}
+function sendTo(c,m){if(c&&c.open){try{c.send(m);}catch(e){}}}
+function hostWire(c){
+  c.on('data',m=>{if(!m||typeof m!=='object')return;
+    if(m.t==='hello'){if(m.ver!==VER){sendTo(c,{t:'reload',ver:VER});setTimeout(()=>{try{c.close();}catch(e){}},400);return;}
+      if(!NET.conns.includes(c))NET.conns.push(c);c._tok=typeof m.tok==='string'?m.tok.slice(0,40):null;c._name=clean(m.name,12);
+      let P=c._tok?H.players.find(p=>p.tok===c._tok&&p.id!==H.hostId):null;
+      if(P){c._pid=P.id;P.online=true;if(c._name)P.name=c._name;}
+      else if(H.phase==='lobby'&&H.players.filter(p=>!p.cpu).length<2){H.players=H.players.filter(p=>!p.cpu);c._pid=addPlayer(c._tok,c._name);}
+      else c._pid=null;
+      push();return;}
+    if(c._pid)act(c._pid,m);});
+  c.on('close',()=>{NET.conns=NET.conns.filter(o=>o!==c);
+    if(c._pid&&!NET.conns.some(o=>o._pid===c._pid)){const P=H.players.find(p=>p.id===c._pid);if(P){P.online=false;if(H.phase==='lobby')H.players=H.players.filter(p=>p!==P);
+      else if(H.R&&H.R.phase!=='over'){P.cpu=true;P.name+='（CPU）';later(500,cpuStep);}}}
+    push();});
+  c.on('error',()=>{});}
+
+/* ---------- 通信 ---------- */
+function resetNet(){clearLater();try{if(NET.conn)NET.conn.close();}catch(e){}NET.conns.forEach(c=>{try{c.close();}catch(e){}});try{if(NET.peer)NET.peer.destroy();}catch(e){}
+  Object.assign(NET,{role:null,peer:null,conn:null,conns:[],code:null,status:'',solo:false});H=null;V=null;MYID=null;LOC.sel=null;}
+function noPeer(){if(typeof Peer==='undefined'){NET.status='通信の仕組みを読み込めませんでした。インターネット接続を確かめて、ページを開き直してください';render();return true;}return false;}
+function soloRoom(){resetNet();NET.role='host';NET.solo=true;hostInit();H.hostId=addPlayer(TOK,NAME);addPlayer(null,'CPU',true);push();}
+function createRoom(tries){tries=tries||0;if(noPeer())return;resetNet();
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const code=Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('');
+  const peer=new Peer(PREFIX+code);NET.peer=peer;NET.role='host';NET.code=code;NET.status='部屋を準備しています…';hostInit();H.hostId=addPlayer(TOK,NAME);
+  peer.on('open',()=>{NET.status='';setRoomURL(code);push();});peer.on('connection',c=>hostWire(c));
+  peer.on('error',e=>{if(e&&e.type==='unavailable-id'&&tries<5){createRoom(tries+1);return;}
+    if(NET.role==='host'&&NET.peer===peer&&V){NET.status='通信でエラーが起きました（'+((e&&e.type)||'error')+'）';render();return;}
+    resetNet();NET.status='部屋を作れませんでした（'+((e&&e.type)||'error')+'）。少し待ってからもう一度試してください';render();});
+  push();}
+function joinRoom(code){code=clean(code,8).toUpperCase();if(!/^[A-Z0-9]{4,8}$/.test(code)){NET.status='部屋のコード（4文字）を入れてください';render();return;}
+  if(noPeer())return;resetNet();const peer=new Peer();NET.peer=peer;NET.role='guest';NET.code=code;NET.status='接続しています…';
+  peer.on('open',()=>{const c=peer.connect(PREFIX+code,{reliable:true});NET.conn=c;
+    c.on('open',()=>{c.send({t:'hello',tok:TOK,name:NAME,ver:VER});});
+    c.on('data',m=>{if(!m)return;
+      if(m.t==='reload'){NET.conn=null;V=null;NET.status=+m.ver>VER?'このページは古い版です。再読み込みしてから入り直してください':'部屋主のページが古い版です。部屋主に再読み込みしてから部屋を作り直してもらってください';render();return;}
+      if(m.t==='view'&&m.v){NET.status='';NET.lost=false;setRoomURL(code);try{sessionStorage.setItem('chk-joined',code);}catch(e){}setView(m.v,m.you||null);}});
+    c.on('close',()=>{if(NET.conn===c){NET.status='部屋との接続が切れました。もう一度参加すると続きから遊べます';NET.lost=true;render();}});c.on('error',()=>{});});
+  peer.on('error',e=>{if(NET.peer!==peer)return;NET.status=e&&e.type==='peer-unavailable'?'その部屋が見つかりませんでした。コードを確かめてください':'つながりませんでした（'+((e&&e.type)||'error')+'）';if(!V)NET.role=null;render();});
+  render();}
+function send(m){if(NET.role==='host')act(H.hostId,m);else if(NET.conn&&NET.conn.open)sendTo(NET.conn,m);}
+function leave(){resetNet();setRoomURL(null);try{sessionStorage.removeItem('chk-joined');}catch(e){}render();}
+function setRoomURL(code){try{const u=new URL(location.href);if(code)u.searchParams.set('room',code);else u.searchParams.delete('room');history.replaceState(null,'',u);}catch(e){}}
+const roomLink=()=>{try{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('room',NET.code);return u.toString();}catch(e){return '';}};
+const amHost=()=>NET.role==='host';
+
+/* ---------- 画面 ---------- */
+const LOC={sel:null,sand:null,info:null,list:false,rules:false};
+let LASTFX=null;
+function setView(v,you){V=v;MYID=you;const g=v.g;
+  if(!g||g.me<0||g.turn!==g.me||g.phase!=='act')LOC.sel=null;
+  if(LOC.sel!=null&&g&&!g.hands[g.me][LOC.sel])LOC.sel=null;
+  render();}
+// 骨格の図（SVG）
+function skSVG(sk,o,si,g){const T=SK[sk.t],N=T.n,R=50,cx=110,cy=104,ang=i=>(-90+360/N*(i-1))*Math.PI/180;
+  const pt=(i,r)=>[cx+r*Math.cos(ang(i)),cy+r*Math.sin(ang(i))];
+  const me=g&&g.me>=0,sel=LOC.sel!=null&&me?g.hands[g.me][LOC.sel]:null;
+  const tg=sel?targetsFor(sel,sk,o===g.me):[];
+  let s=`<svg viewBox="0 0 220 210" role="img" aria-label="${esc(T.nm)}：${Object.keys(sk.g).map(p=>p+'位 '+G[sk.g[p]].nm).join('、')||'置換基なし'}">`;
+  // 環
+  const vs=Array.from({length:N},(_,k)=>pt(k+1,R));s+=`<polygon points="${vs.map(v=>v.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#dfe6e2" stroke-width="3" stroke-linejoin="round"/>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="${R*(N===6?.58:.5)}" fill="none" stroke="#dfe6e2" stroke-width="2" opacity=".55"/>`;
+  if(T.het){const [x,y]=pt(T.het.at,R);s+=`<circle cx="${x}" cy="${y}" r="12" fill="#151d1b" stroke="${T.het.lab==='N'?'#7fb0ff':'#f2d35a'}" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="900" fill="${T.het.lab==='N'?'#9cc2ff':'#f2d35a'}">${T.het.lab}</text>`;}
+  for(const p of T.pos){const [x,y]=pt(p,R),[x2,y2]=pt(p,R+22),[lx,ly]=pt(p,R+40),k=sk.g[p],ok=tg.includes(p);
+    s+=`<g class="pos${ok?' ok':''}" ${ok?`data-act="tgt" data-o="${o}" data-si="${si}" data-pos="${p}" tabindex="0" role="button" aria-label="${o===g.me?'自分':'相手'}の${T.nm}の${p}位"`:''}>`;
+    const [nx,ny]=pt(p,R-14);s+=`<text x="${nx}" y="${ny+4}" text-anchor="middle" font-size="10" fill="#7f918b">${p}</text>`;
+    if(k){const gg=G[k],c=gg.col==='don'?'#6aa2ff':gg.col==='acc'?'#ff8a62':'#5fd394';
+      s+=`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="#dfe6e2" stroke-width="3"/><rect x="${lx-25}" y="${ly-12}" width="50" height="24" rx="8" fill="#0f1614" stroke="${c}" stroke-width="2"/><text x="${lx}" y="${ly+5}" text-anchor="middle" font-size="${gg.lab.length>4?11:13}" font-weight="900" fill="${c}">${gg.lab}</text>`;}
+    else s+=`<circle cx="${x}" cy="${y}" r="3" fill="#6c7d77"/>`;
+    if(ok)s+=`<circle class="hit" cx="${k?lx:x2}" cy="${k?ly:y2}" r="${k?27:15}"/>`;
+    s+='</g>';}
+  return s+'</svg>';}
+function cardHTML(ck,opt){opt=opt||{};const C=CARDS[ck];
+  return `<button class="rc k-${C.k} ${opt.cls||''}" ${opt.attr||''} aria-label="${esc(C.nm)}：${esc(C.ef)}"><div class="band">${KSH[C.k]}</div><span class="i" data-act="info" data-ck="${ck}" role="button" aria-label="${esc(C.nm)}の実験メモ">?</span><div class="nm">${C.nm}</div><div class="ef">${C.ef}</div><div class="rg">${C.rg}</div></button>`;}
+function sideHTML(g,s,mine){const nm=g.names[s],turn=g.turn===s&&g.phase!=='over',sh=shieldOf(g.sk[s]),hl=healOf(g.sk[s]);
+  const hand=g.hands[s].map((ck,hi)=>mine?cardHTML(ck,{cls:(LOC.sel===hi?'sel':'')+(g.phase==='act'&&g.turn===g.me&&CARDS[ck].k!=='def'?'':' dim'),attr:`data-act="hand" data-hi="${hi}"`}):cardHTML(ck,{cls:'mini clk',attr:`data-act="info" data-ck="${ck}"`})).join('');
+  const sks=g.sk[s].map((sk,si)=>{const stun=g.stun[s+':'+si],a=atkOf(sk),canAtk=mine&&g.turn===g.me&&g.phase==='act'&&!g.attacked&&g.acts>=1&&!stun;
+    return `<div class="sk ${stun?'stun':''}" id="sk-${s}-${si}"><div class="t"><b>${SK[sk.t].nm}</b><span class="atk"><small>攻撃</small>${a}</span></div>${skSVG(sk,s,si,g)}
+      ${mine?`<div class="bt">${canAtk?`<button class="btn small red" data-act="attack" data-si="${si}">この骨格で攻撃（${Math.max(0,a-shieldOf(g.sk[1-s]))}）</button>`:''}</div>`:''}</div>`;}).join('');
+  return `<section class="side ${turn?'turn':''}" aria-label="${mine?'あなた':'相手'}"><div class="who"><span class="nm">${esc(nm)}${mine?'（あなた）':''}</span>
+    <div class="hp"><div class="hpbar" role="meter" aria-valuemin="0" aria-valuemax="${HPMAX}" aria-valuenow="${g.hp[s]}"><i style="width:${g.hp[s]/HPMAX*100}%;background-position:${100-g.hp[s]/HPMAX*100}% 0"></i></div><span class="hpn">${g.hp[s]}</span></div>
+    ${sh?`<span class="tag sh">盾 ${sh}</span>`:''}${hl?`<span class="tag hl">毎ターン回復 ${hl}</span>`:''}</div>
+    ${mine?'':`<div class="hand" aria-label="相手の手札">${hand||'<span class="sub">手札なし</span>'}</div>`}
+    <div class="sks">${sks}</div>${mine?`<div class="hand" aria-label="あなたの手札">${hand||'<span class="sub">手札なし</span>'}</div>`:''}</section>`;}
+function hintText(g){if(g.phase==='over')return '';const my=g.turn===g.me;
+  if(g.phase==='def')return 1-g.pend.from===g.me?'攻撃されています。防御札を使うか、そのまま受けるかを選んでください':'相手が防御を考えています…';
+  if(!my)return `${esc(g.names[g.turn])}の番です`;
+  if(g.phase==='take')return '場のカードを1枚取ってください（手札がいっぱいならそのまま行動へ）';
+  if(LOC.sel!=null){const ck=g.hands[g.me][LOC.sel],C=CARDS[ck];
+    const n=[0,1].reduce((a,o)=>a+g.sk[o].reduce((b,sk)=>b+targetsFor(ck,sk,o===g.me).length,0),0);
+    if(!n)return `「${C.nm}」を使える場所がありません${C.fc?'（不活性な環・アミノ基のある環・ピリジンにはフリーデル・クラフツ反応が使えません）':''}`;
+    return `「${C.nm}」：光っている場所を選んでください${C.k==='eas'?'（配向性で付けられる場所が決まります）':''}`;}
+  return '手札のカードを使うか、骨格で攻撃してください（攻撃は1ターンに1回）';}
+function vPlay(){const g=V.g,me=g.me>=0?g.me:0,op=1-me,my=g.turn===g.me&&g.me>=0;
+  const mkt=g.market.map((ck,i)=>cardHTML(ck,{cls:my&&g.phase==='take'?'pick':'',attr:my&&g.phase==='take'?`data-act="take" data-i="${i}"`:''})).join('');
+  const acts=g.turn===g.me&&g.phase!=='over'?`<span class="acts">行動 ${Array.from({length:g.first?1:2},(_,i)=>`<i class="${i<g.acts?'':'u'}"></i>`).join('')}</span>`:'';
+  return `${sideHTML(g,op,false)}
+    <div class="mid"><div class="card" style="margin:0;padding:10px"><div class="row" style="justify-content:space-between"><b>場のカード</b><span class="sub">だれでも1枚ずつ取れる</span></div><div class="mkt" style="margin-top:6px">${mkt}</div></div>
+      <div class="card pile" style="margin:0;padding:10px"><div>山札 <b>${g.deckN}</b> 枚 ・ 捨て札 <b>${g.discN}</b> 枚</div><button class="btn small" data-act="list">カードと置換基の一覧</button><button class="btn small" data-act="rules">ルール</button>
+        <div class="log" aria-live="polite">${g.log.map(l=>`<div>${esc(l)}</div>`).join('')}</div></div></div>
+    <div class="bar"><span class="hint" id="hint">${hintText(g)}</span><span style="margin-left:auto"></span>${acts}
+      ${my&&g.phase==='take'?'<button class="btn small" data-act="skip">取らずに行動へ</button>':''}${LOC.sel!=null?'<button class="btn small" data-act="unsel">選ぶのをやめる</button>':''}${my&&(g.phase==='act'||g.phase==='take')?'<button class="btn small" data-act="end">ターン終了</button>':''}</div>
+    ${g.me>=0?sideHTML(g,me,true):sideHTML(g,me,false)}`;}
+function vHome(){return `<section class="card stack"><h2>はじめる</h2>
+    <div><label class="f" for="name">なまえ</label><input type="text" id="name" maxlength="12" value="${esc(NAME)}" autocomplete="nickname"></div>
+    <div class="grid2"><button class="btn primary" data-act="solo">CPU と対戦</button><button class="btn" data-act="create">部屋を作って友だちと</button></div>
+    <div><label class="f" for="code">部屋のコードで参加</label><div class="row"><input type="text" id="code" maxlength="8" style="flex:1;min-width:0;text-transform:uppercase" placeholder="ABCD" autocomplete="off"><button class="btn" data-act="join">参加</button></div></div>
+    ${NET.status?`<div class="err">${esc(NET.status)}</div>`:''}</section>
+    <section class="card">${rulesHTML()}<div class="row" style="margin-top:10px"><button class="btn small" data-act="list">カードと置換基の一覧</button></div></section>`;}
+function vLobby(){const mine=V.players.find(p=>p.id===MYID);
+  const opts=v=>SKKEYS.map(k=>`<option value="${k}" ${k===v?'selected':''}>${SK[k].nm}</option>`).join('');
+  return `${NET.status?`<div class="card err">${esc(NET.status)}</div>`:''}
+    ${NET.code?`<section class="card"><h2>部屋</h2><div class="row"><span class="code">${esc(NET.code)}</span><button class="btn small" data-act="copylink">参加リンクをコピー</button></div><p class="sub">友だちにコードかリンクを送ってください。だれも来なければ CPU と対戦します。</p></section>`:''}
+    <section class="card stack"><h2>プレイヤーと骨格</h2><ul class="plist">${V.players.map(p=>`<li><b>${esc(p.name)}</b>${p.id===MYID?'（あなた）':''}${p.cpu?'（CPU）':''}
+      <div class="sub">${p.sks.map(k=>SK[k].nm).join('・')}</div></li>`).join('')}</ul>
+      ${mine?`<div class="grid2">${[0,1].map(i=>`<div><label class="f" for="sk${i}">骨格 ${i+1}</label><select id="sk${i}" data-sk="${i}">${opts(mine.sks[i])}</select></div>`).join('')}</div>
+      <div class="sub">${SKKEYS.map(k=>`<div><b>${SK[k].nm}</b>：${SK[k].desc}</div>`).join('')}</div>`:''}
+      ${amHost()?`<button class="btn primary wide" data-act="start">はじめる</button>`:'<div class="sub">部屋主がはじめるのを待っています…</div>'}</section>`;}
+function rulesHTML(){return `<details class="rules" ${LOC.rules?'open':''}><summary>ルール</summary><ul>
+  <li>2人対戦。体力 ${HPMAX} から。相手の体力を 0 にしたら勝ち。</li>
+  <li>骨格（ベンゼン・ピリジン・チオフェン）を2体持ち、反応カードで置換基を付けて育てる。</li>
+  <li>自分の番：①場のカードを1枚取る ②行動を2回（先攻の最初の番は1回）。行動は「カードを使う」か「骨格で攻撃（1ターン1回）」。</li>
+  <li>付けられる場所は<b>配向性</b>で決まる：いちばん強く活性化する基（NH₂・OH ＞ CH₃・S ＞ ハロゲン・COOH… ＞ NO₂・CN・N）に従う。オルト・パラ配向の基ならオルト位かパラ位、メタ配向ならメタ位。1,3位にある2つの基のあいだは込み合っていて入らない。</li>
+  <li>強く不活性化された環（活性の合計が −2 以下）への置換は、行動2回分。フリーデル・クラフツ反応は、メタ配向の基・NH₂ がある環やピリジンには使えない。</li>
+  <li>攻撃力＝骨格の基本値＋置換基の攻撃。<b>パラ位に「電子を与える基」と「メタ配向の基」</b>がそろうと（プッシュプル）攻撃 +2。ダメージ＝攻撃力 − 相手の盾（ハロゲン、ピリジン）。NH₂・OH は自分の番のはじめに体力を回復。</li>
+  <li>還元・酸化・脱スルホン化は相手の骨格にも使える。防御札は、相手の攻撃に割り込んで使う。</li>
+  <li>手札も場も全部見えている。見えないのは山札の順番だけ。カードの「?」で実験メモが読める。</li></ul></details>`;}
+function listHTML(){return `<div class="modal" data-act="close"><div class="box" data-stop="1" role="dialog" aria-label="カードと置換基の一覧"><div class="row" style="justify-content:space-between"><h2>カードと置換基の一覧</h2><button class="btn small" data-act="close">閉じる</button></div>
+  <p class="sub">山札は全部で ${CKEYS.reduce((a,k)=>a+CARDS[k].n,0)} 枚。カードを押すと実験メモが読めます。</p>
+  <div class="clist">${CKEYS.map(k=>`<div class="ci">${cardHTML(k,{attr:`data-act="info" data-ck="${k}"`})}<div><b>${CARDS[k].nm}</b> ×${CARDS[k].n}<div class="sub">${CARDS[k].ef}</div></div></div>`).join('')}</div>
+  <h2 style="margin-top:16px;font-size:17px">置換基</h2><div class="glist">${Object.keys(G).map(k=>{const g=G[k];return `<div><b style="color:${g.col==='don'?'#6aa2ff':g.col==='acc'?'#ff8a62':'#5fd394'}">${g.lab}</b> ${g.nm}<br><span class="sub">${g.dir==='op'?'オルト・パラ':'メタ'}配向・${g.act>0?'活性化':'不活性化'}${g.atk?'・攻撃+'+g.atk:''}${g.sh?'・盾+'+g.sh:''}${g.heal?'・回復+'+g.heal:''}</span></div>`;}).join('')}</div>
+  <h2 style="margin-top:16px;font-size:17px">骨格</h2><div class="sub">${SKKEYS.map(k=>`<div><b>${SK[k].nm}</b>：${SK[k].desc}</div>`).join('')}</div></div></div>`;}
+function infoHTML(ck){const C=CARDS[ck];return `<div class="modal" data-act="close"><div class="box" data-stop="1" role="dialog" aria-label="${esc(C.nm)}の実験メモ"><div class="row" style="justify-content:space-between"><h2>${C.nm}</h2><button class="btn small" data-act="close">閉じる</button></div>
+  <div class="sub">${KLAB[C.k]} ・ 山札に ${C.n} 枚</div><p style="margin:8px 0 0"><b>ゲームでは：</b>${C.ef}</p><div class="memo"><div class="sub" style="color:#6b716e">試薬・条件：${C.rg}</div>${C.memo}</div></div></div>`;}
+function defHTML(g){const P=g.pend,me=g.me;if(g.phase!=='def'||1-P.from!==me)return '';
+  const cards=g.hands[me].map((ck,hi)=>CARDS[ck].k==='def'?`<div>${cardHTML(ck,{attr:`data-act="defend" data-hi="${hi}"`})}</div>`:'').join('');
+  return `<div class="modal"><div class="box" role="dialog" aria-label="防御"><h2>攻撃されています</h2><div class="big">${P.dmg}<span style="font-size:18px"> ダメージ</span></div>
+    <p class="sub" style="text-align:center">相手の${SK[g.sk[P.from][P.si].t].nm}（攻撃 ${P.a}）− あなたの盾 ${P.sh}</p><div class="row" style="justify-content:center">${cards}</div>
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" data-act="defend" data-hi="-1">防御札を使わずに受ける</button></div></div></div>`;}
+function overHTML(g){if(g.phase!=='over')return '';const win=g.win===g.me;
+  return `<div class="modal"><div class="box" role="dialog" aria-label="結果" style="text-align:center"><h2 style="font-size:28px">${g.me<0?esc(g.names[g.win])+'の勝ち':win?'あなたの勝ち！':'あなたの負け'}</h2>
+    <p class="sub">${g.tn} 手番目で決着</p>${amHost()?'<div class="row" style="justify-content:center"><button class="btn primary" data-act="again">もう一度（同じ骨格で）</button><button class="btn" data-act="lobby">骨格を選び直す</button></div>':'<p class="sub">部屋主が次を決めます</p>'}</div></div>`;}
+function sandHTML(){if(!LOC.sand)return '';return `<div class="modal" data-act="close"><div class="box" data-stop="1" role="dialog" aria-label="ザンドマイヤー反応で何に変えるか"><h2>ジアゾニウム塩を何に変える？</h2>
+  <div class="row" style="margin-top:10px">${SANDRES.map(r=>`<button class="btn" data-act="sandres" data-r="${r}">${G[r].lab}<span class="sub" style="margin-left:6px">${r==='OH'?'水で加熱':'Cu'+(r==='CN'?'CN':r)}</span></button>`).join('')}</div>
+  <p class="sub">Cl・Br は盾、CN は攻撃+3（メタ配向）、OH は回復（オルト・パラ配向）。</p></div></div>`;}
+function topinfo(){const el=$('#topinfo');if(!V){el.innerHTML='';return;}
+  el.innerHTML=`${NET.code?`<span class="chip">部屋 <b>${esc(NET.code)}</b></span>`:'<span class="chip">CPU と</span>'}<button class="btn small" data-act="leave">${NET.solo?'やめる':'退出'}</button>`;}
+function render(){topinfo();let html;
+  if(!V)html=vHome();else html=({lobby:vLobby,play:vPlay}[V.phase]||vHome)();
+  if(html!==LASTKEY){const ae=document.activeElement,aid=ae&&ae.id;$('#app').innerHTML=html;LASTKEY=html;if(aid){const n=document.getElementById(aid);if(n&&n.tagName==='INPUT')n.focus();}}
+  const g=V&&V.g;let m='';if(LOC.info)m=infoHTML(LOC.info);else if(LOC.list)m=listHTML();else if(LOC.sand)m=sandHTML();else if(g)m=defHTML(g)||overHTML(g);
+  const mv=$('#modalv');if(mv.dataset.k!==m){mv.innerHTML=m;mv.dataset.k=m;}
+  if(g&&g.fx&&JSON.stringify(g.fx)!==LASTFX){LASTFX=JSON.stringify(g.fx);const f=g.fx;const el=f.t==='use'?$(`#sk-${f.o}-${f.si}`):f.t==='atk'?$(`#sk-${f.s}-${f.si}`):null;if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}
+    if(f.t==='hit'&&f.dmg>0)toast(`${g.names[f.o]}に ${f.dmg} ダメージ`);}}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true;},1800);}
+function copy(text,msg){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>toast(msg),()=>prompt('コピーしてください',text));else prompt('コピーしてください',text);}
+function saveName(){const n=$('#name');if(n){NAME=clean(n.value,12);store.set('chk-name',NAME);}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;
+  if(a==='info'){e.stopPropagation();LOC.info=b.dataset.ck;render();return;}
+  if(a==='close'){if(e.target.closest('[data-stop]')&&!e.target.closest('button'))return;LOC.info=null;LOC.list=false;LOC.sand=null;render();return;}
+  const g=V&&V.g;
+  if(a==='solo'){saveName();soloRoom();}
+  else if(a==='create'){saveName();createRoom();}
+  else if(a==='join'){saveName();joinRoom(($('#code')||{}).value||'');}
+  else if(a==='leave'){if(!V||V.phase!=='play'||(g&&g.phase==='over')||confirm('ゲームをやめますか？'))leave();}
+  else if(a==='copylink')copy(roomLink(),'参加リンクをコピーしました');
+  else if(a==='list'){LOC.list=true;render();}
+  else if(a==='rules'){LOC.list=false;LOC.info=null;render();showRules();}
+  else if(a==='take')send({t:'take',i:+b.dataset.i});
+  else if(a==='skip'){send({t:'take',i:-1});}
+  else if(a==='hand'){if(!g||g.turn!==g.me||g.phase!=='act')return;const hi=+b.dataset.hi;if(CARDS[g.hands[g.me][hi]].k==='def'){toast('防御札は、相手に攻撃されたときに使います');return;}LOC.sel=LOC.sel===hi?null:hi;render();}
+  else if(a==='unsel'){LOC.sel=null;render();}
+  else if(a==='tgt'){if(LOC.sel==null||!g)return;const ck=g.hands[g.me][LOC.sel],m={t:'use',hi:LOC.sel,o:+b.dataset.o,si:+b.dataset.si,pos:+b.dataset.pos};
+    if(ck==='sand'){LOC.sand=m;render();return;}LOC.sel=null;send(m);}
+  else if(a==='sandres'){const m=LOC.sand;LOC.sand=null;LOC.sel=null;if(m){m.res=b.dataset.r;send(m);}else render();}
+  else if(a==='attack'){LOC.sel=null;send({t:'attack',si:+b.dataset.si});}
+  else if(a==='defend'){const hi=+b.dataset.hi;send({t:'defend',hi:hi<0?null:hi});}
+  else if(a==='end'){LOC.sel=null;send({t:'end'});}
+  else if(['start','again','lobby'].includes(a))send({t:a});
+});
+function showRules(){const box=`<div class="modal" data-act="close"><div class="box" data-stop="1" role="dialog" aria-label="ルール"><div class="row" style="justify-content:space-between"><h2>ルール</h2><button class="btn small" data-act="close">閉じる</button></div>${rulesHTML().replace('<details class="rules"','<details class="rules" open')}</div></div>`;$('#modalv').innerHTML=box;$('#modalv').dataset.k='rules';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){LOC.info=null;LOC.list=false;LOC.sand=null;if($('#modalv').dataset.k==='rules')$('#modalv').dataset.k='';render();return;}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.pos.ok')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));return;}
+  if(e.key==='Enter'&&!e.isComposing&&e.target.id==='code'){e.preventDefault();saveName();joinRoom(e.target.value);}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='name'){saveName();return;}if(t.dataset&&t.dataset.sk!=null)send({t:'sk',i:+t.dataset.sk,v:t.value});});
+(function(){let j=null;try{j=sessionStorage.getItem('chk-joined');}catch(e){}const room=new URLSearchParams(location.search).get('room');
+  if(room&&(!j||j===room.toUpperCase()))setTimeout(()=>{const c=$('#code');if(c)c.value=room.toUpperCase();if(j)joinRoom(room);},0);})();
+window.addEventListener('beforeunload',e=>{if(amHost()&&V&&V.phase==='play'&&!NET.solo){e.preventDefault();e.returnValue='';}});
+render();
+</script>
+</body>
+</html>
