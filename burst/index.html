@@ -88,6 +88,9 @@ details.rules summary{cursor:pointer;font-weight:800}details.rules ul{margin:8px
 .ec .cdv{position:absolute;inset:0;background:rgba(8,10,20,.72);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#cfd6f7;pointer-events:none}
 .ec.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
 .ec.rev{cursor:default;width:auto;min-height:0;padding:3px 8px}
+.inc{position:relative;overflow:hidden;border:1.5px solid #ff7a5a;background:rgba(255,90,60,.14);border-radius:10px;padding:4px 10px;margin-bottom:6px;font-size:14px}
+.inc b{color:#ffb39c;font-size:18px}
+.inc i{position:absolute;left:0;bottom:0;height:3px;background:#ff7a5a;width:100%}
 .hint{min-height:1.4em;font-size:13px;color:#ffe9a8;margin:4px 0}
 .pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-family:var(--tf);font-weight:900;font-size:64px;color:var(--gold);text-shadow:0 4px 0 #8a5a12,0 0 30px rgba(246,193,75,.6);pointer-events:none;z-index:15;animation:pop 1.1s ease-out forwards}
 .pop small{display:block;font-size:18px;color:#fff;text-shadow:none;text-align:center}
@@ -105,7 +108,7 @@ details.rules summary{cursor:pointer;font-weight:800}details.rules ul{margin:8px
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンバースト</h1><small>流れてくるパーツをつないで放つ ・ <span id="ver">試作 v1</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンバースト</h1><small>流れてくるパーツをつないで放つ ・ <span id="ver">試作 v2</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div>
@@ -118,9 +121,10 @@ details.rules summary{cursor:pointer;font-weight:800}details.rules ul{margin:8px
    ・ラインごとに「フルバースト」（全員が持っている）。ラインを左から順に実行して、ダメージを出す
    ・となりどうしが同じ色、または数字が1上がると「つながり」。つながりが続くほど、1つごとのボーナスが増える（1,2,3…）
    ・効果カードはラインに挟む：色を変える、+1、倍速、リピート、複製、分岐、ジャンプ。相手には「崩す」、自分には「バリア」
+   ・バーストはすぐには当たらず、少し遅れて届く（予告）。そのあいだに自分もバーストすれば相殺。余った分は相手へ返る
    部屋主が時間を進めて、10回／秒くらいで全員に知らせる */
 const PREFIX='cburst-room-';
-const VER=1;
+const VER=2;
 const COLN=['赤','青','緑'];
 /* ---------- 効果カード（やたやたデッキ：基本） ---------- */
 // tok：ラインに挟む印、tgt：own（自分のライン）／opp（相手のライン）／none、cd：もう一度使えるまでの秒数
@@ -135,12 +139,12 @@ const EF={
   dup:{nm:'複製',tok:{k:'dup'},tgt:'own',cd:24,d:'バーストのとき、ここから後ろを写して次のラインに残す'},
   fork:{nm:'分岐',tok:{k:'fork'},tgt:'own',cd:20,d:'ここからラインが2本に。バーストで両方を実行（根元は2回）'},
   brk:{nm:'崩す',tgt:'opp',cd:12,d:'相手のラインの最後を1つ外す'},
-  bar:{nm:'バリア',tgt:'none',cd:22,d:'8秒間、受けるダメージが半分'},
+  bar:{nm:'バリア',tgt:'none',cd:22,d:'8秒間、届いたダメージが半分'},
 };
 const EKEYS=Object.keys(EF);
 const TOKLAB={col:'●',plus:'+1',dbl:'×2',jump:'↷',rep:'⟲',dup:'⧉',fork:'⑂'};
 const TOKNM={col:'色',plus:'+1',dbl:'倍速',jump:'ジャンプ',rep:'リピート',dup:'複製',fork:'分岐'};
-const DEF_OPT={hp:60,spawn:1.0,travel:9,lanes:3,offer:8,pick:4,lmax:12};
+const DEF_OPT={hp:60,spawn:1.0,travel:9,lanes:3,offer:8,pick:4,lmax:12,delay:4};
 /* ---------- ラインの実行（部屋主と画面で共通） ---------- */
 // ライン：{a:[…], fork:false, b:[[…],[…]]}。分岐があると、a＋b[0] と a＋b[1] の2本を実行する
 function runPath(list){let i=0,steps=0,dmg=0,links=0,run=0,last=null,dupAt=-1;const rep=new Set(),st={col:null,plus:0,dbl:false,jump:false},seq=[];
@@ -181,7 +185,7 @@ function startPick(){if(H.players.length<2&&!H.players.some(p=>p.cpu))addPlayer(
   const ps=H.players.slice(0,2),O=H.opt;
   H.R={pids:ps.map(p=>p.id),names:ps.map(p=>p.name),hp:[O.hp,O.hp],lanes:ps.map(()=>Array.from({length:O.lanes},newLane)),hold:[null,null],
     offer:ps.map(()=>shuffle(EKEYS.slice()).slice(0,Math.min(O.offer,EKEYS.length))),cards:[null,null],ready:[false,false],used:[[],[]],
-    gid:Math.random().toString(36).slice(2,8),belt:[],nid:1,nextSpawn:0,bar:[0,0],log:[],win:-1,fx:[],fxid:1,pickEnd:now()+45000,start:0};
+    gid:Math.random().toString(36).slice(2,8),belt:[],nid:1,nextSpawn:0,bar:[0,0],inc:[[],[]],log:[],win:-1,fx:[],fxid:1,pickEnd:now()+45000,start:0};
   H.phase='pick';
   ps.forEach((p,s)=>{if(p.cpu){H.R.cards[s]=H.R.offer[s].slice(0,O.pick).map(k=>({k,at:0}));H.R.ready[s]=true;}});}
 function pickCards(s,ks){const R=H.R,O=H.opt;if(H.phase!=='pick'||R.ready[s]||!Array.isArray(ks))return;
@@ -197,7 +201,7 @@ function tick(){if(!H)return;const R=H.R;
   if(R.win<0){
     while(t>=R.nextSpawn){const r=Math.random();R.belt.push({id:R.nid++,c:Math.floor(Math.random()*3),n:r<.45?1:r<.8?2:3,t:R.nextSpawn});R.nextSpawn+=O.spawn*1000;}
     R.belt=R.belt.filter(p=>t-p.t<O.travel*1000);
-    cpuTick(t);}
+    land(t);if(R.win<0)cpuTick(t);}
   push();}
 setInterval(()=>{if(NET.role==='host')tick();},100);
 function grab(s,id){const R=H.R;if(!playing())return;const i=R.belt.findIndex(p=>p.id===id);if(i<0)return;const p=R.belt.splice(i,1)[0];R.hold[s]={k:'p',c:p.c,n:p.n};}
@@ -212,19 +216,27 @@ function useCard(s,ci,li,br){const R=H.R;if(!playing())return false;const C=R.ca
   else if(E.tgt==='opp'){const L=R.lanes[1-s][li];if(!L)return false;let from=L.fork?(L.b[1].length?L.b[1]:L.b[0].length?L.b[0]:null):null;
     if(!from||!from.length){from=L.a;}if(!from.length)return false;const t=from.pop();if(t.k==='fork'){L.fork=false;L.a=L.a.concat(L.b[0],L.b[1]);L.b=[[],[]];}
     fx({t:'brk',s,o:1-s,li});log(`${R.names[s]}が${R.names[1-s]}のライン${li+1}を崩した`);}
-  else if(C.k==='bar'){R.bar[s]=now()+8000;fx({t:'bar',s});log(`${R.names[s]}のバリア（8秒）`);}
+  else if(C.k==='bar'){R.bar[s]=now()+8000;fx({t:'bar',s});log(`${R.names[s]}のバリア（8秒・届いたダメージが半分）`);}
   C.at=now()+E.cd*1000;if(!R.used[s].includes(C.k))R.used[s].push(C.k);return true;}
 function burst(s,li){const R=H.R;if(!playing())return false;const L=R.lanes[s][li];if(!L||!L.a.length)return false;
-  const r=runLane(L);const o=1-s;let d=r.dmg;const half=now()<R.bar[o];if(half)d=Math.ceil(d/2);
-  R.hp[o]=Math.max(0,R.hp[o]-d);R.lanes[s][li]=newLane();if(r.copy.length)R.lanes[s][li].a=r.copy;
-  fx({t:'burst',s,o,li,d,links:r.links,half});log(`${R.names[s]}のフルバースト！ ${d} ダメージ（つながり ${r.links}）${half?'（バリアで半分）':''}`);
-  if(R.hp[o]<=0){R.win=s;H.phase='over';log(`${R.names[s]}の勝ち！`);}return true;}
+  const r=runLane(L);const o=1-s;let d=r.dmg,off=0;R.lanes[s][li]=newLane();if(r.copy.length)R.lanes[s][li].a=r.copy;
+  // 相殺：自分に向かってきている予告ダメージから先に打ち消す
+  while(d>0&&R.inc[s].length){const x=R.inc[s][0],m=Math.min(d,x.d);x.d-=m;d-=m;off+=m;if(x.d<=0)R.inc[s].shift();}
+  if(d>0)R.inc[o].push({d,at:now()+H.opt.delay*1000,from:s});
+  fx({t:'burst',s,o,li,d:r.dmg,off,send:d,links:r.links});
+  log(`${R.names[s]}のフルバースト！ ${r.dmg}（つながり ${r.links}）${off?`・相殺 ${off}`:''}${d?`・${d} を送った`:''}`);return true;}
+// 予告ダメージが届く
+function land(t){const R=H.R;for(let s=0;s<2;s++){while(R.inc[s].length&&R.inc[s][0].at<=t){const x=R.inc[s].shift();let d=x.d;const half=t<R.bar[s];if(half)d=Math.ceil(d/2);
+    R.hp[s]=Math.max(0,R.hp[s]-d);fx({t:'hit',o:s,d,half});log(`${R.names[s]}に ${d} ダメージ${half?'（バリアで半分）':''}`);
+    if(R.hp[s]<=0&&R.win<0){R.win=1-s;H.phase='over';log(`${R.names[1-s]}の勝ち！`);return;}}}}
 /* ---------- CPU ---------- */
 let CPUT=0;
 function fits(L,p){const list=L.fork?(L.b[0].length<=L.b[1].length?L.a.concat(L.b[0]):L.a.concat(L.b[1])):L.a;const r=runPath(list.concat([{k:'p',c:p.c,n:p.n}]));const s=r.seq;if(s.length<2)return 0;return s[s.length-1].b>0?2+s[s.length-1].b:0;}
 function cpuTick(t){const R=H.R;R.pids.forEach((pid,s)=>{const P=H.players.find(p=>p.id===pid);if(!P||!P.cpu)return;
   if(!R['cpuAt'+s])R['cpuAt'+s]=t+800;if(t<R['cpuAt'+s])return;R['cpuAt'+s]=t+550+Math.random()*650;const O=H.opt,lanes=R.lanes[s];
   // バースト：ダメージが大きいか、ラインがいっぱいに近い
+  const inc=R.inc[s].reduce((a,x)=>a+x.d,0),soon=R.inc[s].length&&R.inc[s][0].at-t<1500;
+  if(inc&&soon){let bi=-1,bd=0;lanes.forEach((L,li)=>{const d=runLane(L).dmg;if(d>bd){bd=d;bi=li;}});if(bi>=0&&bd>=Math.min(inc,6)){burst(s,bi);return;}}
   for(let li=0;li<lanes.length;li++){const L=lanes[li];if(!L.a.length)continue;const d=runLane(L).dmg;if(d>=22||laneLen(L)>=O.lmax-1||(R.hp[1-s]<=d)){burst(s,li);return;}}
   // 効果カード
   const ready=R.cards[s].map((c,ci)=>({c,ci})).filter(x=>t>=x.c.at),has=k=>ready.find(x=>x.c.k===k);
@@ -246,13 +258,13 @@ function cpuTick(t){const R=H.R;R.pids.forEach((pid,s)=>{const P=H.players.find(
 /* ---------- 受け付け ---------- */
 function pubFor(pid){const base={ver:VER,phase:H.phase,players:H.players.map(p=>({id:p.id,name:p.name,online:p.online,cpu:p.cpu})),host:H.hostId,opt:H.opt,now:now()};
   const R=H.R;if(R&&H.phase!=='lobby'){const me=R.pids.indexOf(pid);
-    base.g={gid:R.gid,pids:R.pids,names:R.names,hp:R.hp,lanes:R.lanes,hold:R.hold,belt:R.belt,bar:R.bar,log:R.log.slice(0,8),win:R.win,me,fx:R.fx,start:R.start,pickEnd:R.pickEnd,
+    base.g={gid:R.gid,pids:R.pids,names:R.names,hp:R.hp,lanes:R.lanes,hold:R.hold,belt:R.belt,bar:R.bar,inc:R.inc,log:R.log.slice(0,8),win:R.win,me,fx:R.fx,start:R.start,pickEnd:R.pickEnd,
       ready:R.ready,offer:me>=0?R.offer[me]:null,cards:me>=0?R.cards[me]:null,ncards:R.cards.map(c=>c?c.length:0),used:R.used};}
   return base;}
 function push(){if(!H)return;NET.conns.forEach(c=>sendTo(c,{t:'view',v:pubFor(c._pid),you:c._pid||null}));setView(pubFor(H.hostId),H.hostId);}
 function act(pid,m){if(!H||!m)return;const isHost=pid===H.hostId,s=H.R?seatOf(pid):-1;
   switch(m.t){
-    case 'opt':{if(!isHost||H.phase!=='lobby')return;const k=m.k,v=+m.v,lim={hp:[10,200],spawn:[.3,3],travel:[3,20],lanes:[1,5],offer:[2,11],pick:[1,11],lmax:[4,30]}[k];if(!lim||!(v>=lim[0]&&v<=lim[1]))return;H.opt[k]=k==='spawn'?v:Math.round(v);if(H.opt.pick>H.opt.offer)H.opt.pick=H.opt.offer;break;}
+    case 'opt':{if(!isHost||H.phase!=='lobby')return;const k=m.k,v=+m.v,lim={delay:[1,10],hp:[10,200],spawn:[.3,3],travel:[3,20],lanes:[1,5],offer:[2,11],pick:[1,11],lmax:[4,30]}[k];if(!lim||!(v>=lim[0]&&v<=lim[1]))return;H.opt[k]=k==='spawn'?v:Math.round(v);if(H.opt.pick>H.opt.offer)H.opt.pick=H.opt.offer;break;}
     case 'start':if(isHost&&H.phase==='lobby')startPick();break;
     case 'pick':if(s>=0)pickCards(s,m.ks);break;
     case 'grab':if(s>=0)grab(s,+m.id);break;
@@ -314,7 +326,8 @@ function setView(v,you){V=v;MYID=you;OFF=v.now-Date.now();const g=v.g;
   else if(g&&g.fx){g.fx.forEach(f=>{if(f.id>SEENFX){showFx(f,g);SEENFX=f.id;}});}
   render();}
 const tnow=()=>Date.now()+OFF;
-function showFx(f,g){if(f.t==='burst'){const el=document.createElement('div');el.className='pop';el.innerHTML=`${f.d}<small>${esc(g.names[f.s])}のフルバースト${f.links?'・つながり '+f.links:''}${f.half?'（バリア）':''}</small>`;$('#popv').append(el);setTimeout(()=>el.remove(),1200);}
+function showFx(f,g){if(f.t==='burst'){const el=document.createElement('div');el.className='pop';el.innerHTML=`${f.d}<small>${esc(g.names[f.s])}のフルバースト${f.links?'・つながり '+f.links:''}${f.off?'・相殺 '+f.off:''}</small>`;$('#popv').append(el);setTimeout(()=>el.remove(),1200);}
+  else if(f.t==='hit'&&f.d>0)toast(`${g.names[f.o]}に ${f.d} ダメージ${f.half?'（バリア）':''}`);
   else if(f.t==='brk'&&f.o===g.me)toast(`ライン${f.li+1}を崩された！`);else if(f.t==='bar'&&f.s!==g.me)toast('相手のバリア（8秒）');}
 function tokHTML(t,cls){if(t.k==='p')return `<span class="pt c${t.c} ${cls||''}" role="img" aria-label="${COLN[t.c]}の${t.n}">${t.n}</span>`;
   return `<span class="pt ef ${t.k==='col'?'col'+t.c:''} ${cls||''}" role="img" aria-label="${t.k==='col'?COLN[t.c]+'にする':TOKNM[t.k]}" title="${t.k==='col'?COLN[t.c]+'にする':TOKNM[t.k]}">${t.k==='col'?`<span style="color:var(--c${t.c})">●</span>`:TOKLAB[t.k]}</span>`;}
@@ -323,11 +336,12 @@ function laneHTML(L,s,li,mine,g){const sel=LOC.sel,holding=mine&&g.hold[g.me];
   const tk=(list,br)=>`<div class="tk ${(ownTgt&&(br!=null||!L.fork))||(oppTgt&&br==null)?'tg':''}" ${ownTgt&&(br!=null||!L.fork)?`data-act="lane" data-li="${li}" ${br!=null?`data-br="${br}"`:''}`:oppTgt&&br==null?`data-act="olane" data-li="${li}"`:''}>${list.map(t=>tokHTML(t)).join('')||(br!=null?'<span class="empty">枝 '+(br+1)+'</span>':'<span class="empty">ここにつなぐ</span>')}</div>`;
   const r=runLane(L);
   const body=L.fork?`<div class="br"><div class="row" style="gap:3px">${tk(L.a,null)}</div><div class="row" style="gap:3px;padding-left:16px"><span class="fork">┗</span>${tk(L.b[0],0)}</div><div class="row" style="gap:3px;padding-left:16px"><span class="fork">┗</span>${tk(L.b[1],1)}</div></div>`:tk(L.a,null);
-  return `<div class="lane"><span class="no">${li+1}</span>${body}${mine?`<button class="burst" data-act="burst" data-li="${li}" ${L.a.length?'':'disabled'}>バースト<small>${r.dmg} ダメージ</small></button>`:`<span class="sub" style="white-space:nowrap">${r.dmg}</span>`}</div>`;}
+  return `<div class="lane"><span class="no">${li+1}</span>${body}${mine?`<button class="burst" data-act="burst" data-li="${li}" ${L.a.length?'':'disabled'}>バースト<small>${r.dmg}${g.inc[s].length?' 相殺':' ダメージ'}</small></button>`:`<span class="sub" style="white-space:nowrap">${r.dmg}</span>`}</div>`;}
 function boardHTML(g,s,mine){const t=tnow(),bar=g.bar[s]>t;
   const cards=mine&&g.cards?`<div class="cards">${g.cards.map((c,ci)=>{const E=EF[c.k],left=Math.max(0,c.at-t);return `<button class="ec ${LOC.sel===ci?'sel':''}" data-act="card" data-ci="${ci}" aria-label="${E.nm}：${E.d}"><b>${E.nm}</b><span>${E.d}</span>${left>0?`<span class="cdv" data-at="${c.at}">${Math.ceil(left/1000)}</span>`:''}</button>`;}).join('')}</div>`
     :`<div class="row" style="margin-top:4px;gap:4px"><span class="sub">効果カード ${g.ncards[s]} 枚${g.used[s].length?'・使ったもの：':''}</span>${g.used[s].map(k=>`<span class="ec rev"><b>${EF[k].nm}</b></span>`).join('')}</div>`;
-  return `<section class="board ${mine?'me':'opp'}"><div class="who"><span class="nm">${esc(g.names[s])}${mine?'（あなた）':''}</span><div class="hp"><div class="hpbar"><i style="width:${g.hp[s]/V.opt.hp*100}%"></i></div><span class="hpn">${g.hp[s]}</span></div>${bar?'<span class="bar">バリア</span>':''}
+  const inc=g.inc[s],incT=inc.reduce((a,x)=>a+x.d,0),incHTML=incT?`<div class="inc" role="status"><b>⚠ ${incT}</b> ダメージが向かってきている <span class="sub">あと <span data-land="${inc[0].at}">${Math.max(0,Math.ceil((inc[0].at-t)/1000))}</span> 秒${mine?'・バーストで相殺できる':''}</span><i style="--d:${V.opt.delay}s" data-k="${inc[0].at}"></i></div>`:'';
+  return `<section class="board ${mine?'me':'opp'}">${incHTML}<div class="who"><span class="nm">${esc(g.names[s])}${mine?'（あなた）':''}</span><div class="hp"><div class="hpbar"><i style="width:${g.hp[s]/V.opt.hp*100}%"></i></div><span class="hpn">${g.hp[s]}</span></div>${bar?'<span class="bar">バリア</span>':''}
     ${mine?`<span class="hold">手に持っている：${g.hold[s]?tokHTML(g.hold[s])+'<button class="btn small" data-act="drop">捨てる</button>':'なし'}</span>`:''}</div>
     <div class="lanes">${g.lanes[s].map((L,li)=>laneHTML(L,s,li,mine,g)).join('')}</div>${cards}</section>`;}
 function hint(g){const t=tnow();if(t<g.start)return '';if(g.me<0)return '観戦中';
@@ -347,7 +361,7 @@ function vHome(){return `<section class="card stack"><h2>はじめる</h2>
     <div class="grid2"><button class="btn primary" data-act="solo">CPU と対戦</button><button class="btn" data-act="create">部屋を作って友だちと</button></div>
     <div><label class="f" for="code">部屋のコードで参加</label><div class="row"><input type="text" id="code" maxlength="8" style="flex:1;min-width:0;text-transform:uppercase" placeholder="ABCD" autocomplete="off"><button class="btn" data-act="join">参加</button></div></div>
     ${NET.status?`<div class="err">${esc(NET.status)}</div>`:''}</section><section class="card">${rulesHTML()}</section>`;}
-const OPTL=[['hp','体力',10,200,5],['spawn','パーツが出てくる間隔（秒）',.3,3,.1],['travel','パーツが流れきるまで（秒）',3,20,1],['lanes','ラインの数',1,5,1],['offer','配られる効果カード',2,11,1],['pick','選ぶ効果カード',1,11,1],['lmax','1本のラインに置ける数',4,30,1]];
+const OPTL=[['hp','体力',10,200,5],['spawn','パーツが出てくる間隔（秒）',.3,3,.1],['travel','パーツが流れきるまで（秒）',3,20,1],['lanes','ラインの数',1,5,1],['offer','配られる効果カード',2,11,1],['pick','選ぶ効果カード',1,11,1],['lmax','1本のラインに置ける数',4,30,1],['delay','バーストが届くまで（秒）',1,10,1]];
 function vLobby(){const O=V.opt,host=amHost();
   return `${NET.status?`<div class="card err">${esc(NET.status)}</div>`:''}
     ${NET.code?`<section class="card"><h2>部屋</h2><div class="row"><span class="code">${esc(NET.code)}</span><button class="btn small" data-act="copylink">参加リンクをコピー</button></div><p class="sub">友だちにコードかリンクを送ってください。だれも来なければ CPU と対戦します。</p></section>`:''}
@@ -360,12 +374,13 @@ function rulesHTML(){return `<details class="rules"><summary>ルール</summary>
   <li>ラインごとに<b>フルバースト</b>（だれでも使える）。ラインを左から順に実行して、数字の合計がダメージ。</li>
   <li>となりどうしが<b>同じ色</b>、または<b>数字が1上がる</b>と「つながり」。続けてつながるほどボーナスが増える（1つ目+1、2つ目+2、3つ目+3…）。</li>
   <li>効果カードは試合の前に選ぶ（相手には見えない）。使うと、少し待てばまた使える。ラインに挟むもの（色を変える、+1、倍速、ジャンプ、リピート、複製、分岐）と、相手を崩す・バリアがある。</li>
+  <li>バーストはすぐには当たらず、少し遅れて届く（予告が出る）。届く前に自分もバーストすれば<b>相殺</b>。余った分は相手へ送り返される。</li>
   <li>相手の体力を 0 にしたら勝ち。</li></ul></details>`;}
 function topinfo(){const el=$('#topinfo');if(!V){el.innerHTML='';return;}el.innerHTML=`${NET.code?`<span class="chip">部屋 <b>${esc(NET.code)}</b></span>`:'<span class="chip">CPU と</span>'}<button class="btn small" data-act="leave">${NET.solo?'やめる':'退出'}</button>`;}
 function render(){topinfo();let html;
   if(!V)html=vHome();else html=({lobby:vLobby,pick:vPick,play:vPlay,over:vPlay}[V.phase]||vHome)();
   // ベルトの位置と待ち時間は毎フレーム動かすので、それ以外が変わったときだけ描き直す
-  const key=html.replace(/data-at="\d+">\d+</g,'').replace(/のこり <span data-pick="\d+">\d+</g,'');
+  const key=html.replace(/data-at="\d+">\d+</g,'').replace(/data-land="\d+">\d+</g,'').replace(/のこり <span data-pick="\d+">\d+</g,'');
   if(key!==LASTKEY){const ae=document.activeElement,aid=ae&&ae.id;$('#app').innerHTML=html;LASTKEY=key;if(aid){const n=document.getElementById(aid);if(n&&n.tagName==='INPUT')n.focus();}frame(true);}
   const g=V&&V.g;let m='';
   if(g&&V.phase==='play'&&tnow()<g.start)m=`<div class="modal"><div class="box" style="max-width:300px"><div class="count" id="cnt">${Math.ceil((g.start-tnow())/1000)}</div></div></div>`;
@@ -374,6 +389,8 @@ function render(){topinfo();let html;
 // 毎フレーム：ベルトのパーツを動かす・待ち時間
 function frame(once){const g=V&&V.g;if(g&&V.phase==='play'){const t=tnow(),belt=$('#belt');
     if(belt){const W=belt.clientWidth,tr=V.opt.travel*1000;belt.querySelectorAll('.bp').forEach(b=>{const x=(t-+b.dataset.t)/tr;b.style.transform=`translateX(${(-50+x*(W+50)).toFixed(1)}px)`;b.style.visibility=x<0||x>1?'hidden':'';});}
+    document.querySelectorAll('[data-land]').forEach(e=>{e.textContent=Math.max(0,Math.ceil((+e.dataset.land-t)/1000));});
+    document.querySelectorAll('.inc i[data-k]').forEach(e=>{const l=(+e.dataset.k-t)/(V.opt.delay*1000);e.style.width=Math.max(0,Math.min(1,l))*100+'%';});
     document.querySelectorAll('.cdv[data-at]').forEach(e=>{const l=+e.dataset.at-t;if(l<=0){e.remove();}else e.textContent=Math.ceil(l/1000);});
     const c=$('#cnt');if(c){const l=g.start-t;if(l<=0)render();else c.textContent=Math.ceil(l/1000);}}
   if(g&&V.phase==='pick')document.querySelectorAll('[data-pick]').forEach(e=>{e.textContent=Math.max(0,Math.ceil((+e.dataset.pick-tnow())/1000));});
