@@ -132,7 +132,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v8</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v9</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
@@ -147,7 +147,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
    ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chaincard-room-';
-const VER=8;
+const VER=9;
 const COLN=['赤','青','緑'];
 /* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
 // tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
@@ -167,7 +167,7 @@ const EF={
   pull:{nm:'引き寄せ',c:2,cd:2,tgt:'opp',d:'相手のラインの最後のパーツを、自分のライン1の最後へ'},
   more:{nm:'もうひとつ',c:1,cd:2,tgt:'none',d:'この番、場からパーツをもう1つ取れる'},
   amp:{nm:'増幅',c:2,cd:2,tgt:'none',d:'この番のバーストのダメージ +6'},
-  quick:{nm:'速攻',c:3,once:1,tgt:'none',d:'この番のバーストは、相手の番を待たずにすぐ届く（相殺されない）'},
+  quick:{nm:'速攻',c:3,once:1,tgt:'none',d:'この番のバーストは、すぐ届く（相殺されない）。ただしダメージは半分'},
   twin:{nm:'ダブルバースト',c:3,cd:3,tgt:'none',d:'この番は、バーストを2回できる'},
   bar:{nm:'バリア',c:2,cd:2,tgt:'none',d:'次に届くダメージを半分にする'},
   wall:{nm:'かべ',c:2,cd:2,tgt:'none',d:'次に届くダメージを 5 減らす'},
@@ -262,7 +262,7 @@ function useCard(s,hi,li,br,li2){const R=H.R;if(!myTurn(s))return false;const k=
   if(!R.used[s].includes(k))R.used[s].push(k);R.card++;R.en-=E.c;fx({t:'card',s,k});return true;}
 function burst(s,li){const R=H.R;if(!myTurn(s)||R.bursts>=(R.twin?2:1))return false;const L=R.lanes[s][li];if(!L||!L.a.length)return false;const o=1-s;
   const r=runLane(L);const amp=R.amp,total=r.dmg+amp;let d=total;R.amp=0;let off=0;R.lanes[s][li]=newLane();if(r.copy.length)R.lanes[s][li].a=r.copy;R.bursts++;
-  if(R.quick){fx({t:'burst',s,d,off:0,links:r.links});log(`${R.names[s]}の速攻バースト！ ${d}（つながり ${r.links}${amp?'・増幅 +'+amp:''}）`);hit(o,d,'速攻');return true;}
+  if(R.quick){d=Math.ceil(d/2);fx({t:'burst',s,d,off:0,links:r.links});log(`${R.names[s]}の速攻バースト！ ${d}（半分・つながり ${r.links}${amp?'・増幅 +'+amp:''}）`);hit(o,d,'速攻');return true;}
   while(d>0&&R.inc[s].length){const x=R.inc[s][0],m=Math.min(d,x.d);x.d-=m;d-=m;off+=m;if(x.d<=0)R.inc[s].shift();}
   if(d>0)R.inc[o].push({d,at:R.tn+1});
   fx({t:'burst',s,d:total,off,send:d,links:r.links});log(`${R.names[s]}のフルバースト！ ${total}（つながり ${r.links}${amp?'・増幅 +'+amp:''}）${off?`・相殺 ${off}`:''}${d?`・${d} を送った（${R.names[o]}の番の終わりに届く）`:''}`);return true;}
@@ -288,7 +288,7 @@ function cpuStep(){const R=H&&H.R;if(!R||H.phase!=='play')return;const s=R.turn,
   // バースト：相殺できる・大きい・ラインがいっぱい・とどめ
   const inc=R.inc[s].reduce((a,x)=>a+x.d,0);let fired=false;
   while(R.bursts<(R.twin?2:1)){let bi=-1,bd=0;lanes.forEach((L,li)=>{const d=runLane(L).dmg;if(d>bd){bd=d;bi=li;}});if(bi<0)break;
-    const full=laneLen(lanes[bi])>=O.lmax-2,lethal=bd+R.amp>=R.hp[1-s]&&R.quick;if(inc>0||bd>=16||full||lethal||R.twin||R.amp){burst(s,bi);fired=true;}else break;if(H.phase!=='play')break;}
+    const full=laneLen(lanes[bi])>=O.lmax-2,lethal=Math.ceil((bd+R.amp)/2)>=R.hp[1-s]&&R.quick;if(inc>0||bd>=16||full||lethal||R.twin||R.amp){burst(s,bi);fired=true;}else break;if(H.phase!=='play')break;}
   if(H.phase!=='play'){push();return;}
   endTurn();push();}
 /* ---------- 受け付け ---------- */
