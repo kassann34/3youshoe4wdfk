@@ -70,6 +70,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 .inc b{color:var(--warn);font-family:var(--num);font-size:18px;text-shadow:0 0 10px rgba(255,95,122,.5)}
 .lanes{display:grid;gap:6px;margin-top:6px}
 .lane{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--rule);border-radius:6px;padding:5px 6px;min-height:48px;background:rgba(77,255,176,.02)}
+.lane.used{opacity:.6}.lane.used .no{color:var(--accent)}
 .lane .no{font-family:var(--num);font-weight:800;color:var(--muted);width:18px;text-align:center}
 .lane .tk{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:36px;border-radius:5px;padding:2px}
 .lane .br{display:grid;gap:3px}
@@ -131,7 +132,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v7</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v8</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
@@ -139,14 +140,14 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 <script>
 /* チェーンカード（ターン制）
    ・自分のキャラのデッキ（20種類×2枚）から15枚が自分にだけ配られ、7枚を選んで手札にする。残りはこの試合では使わない
-   ・自分の番：場の共有パーツから取って自分のラインにつなぐ（ふつう3つ）→ 効果カードはエネルギーの範囲で何枚でも → フルバースト（だれでも1回）
+   ・自分の番：場の共有パーツから取って自分のラインにつなぐ（ふつう3つ。それぞれ違うラインへ）→ 効果カードはエネルギーの範囲で何枚でも → フルバースト（だれでも1回）
    ・使ったカードは手札に残り、決まった番数だけ休んだら、また使える（一回きりのカードもある）
    ・エネルギーは自分の番ごとに 2,3,4,5…（上限5）。カードのコストは1〜3
    ・ラインは左から順に実行。となりが同じ色か数字+1で「つながり」。続くほどボーナス +1,+2,+3…
    ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chaincard-room-';
-const VER=7;
+const VER=8;
 const COLN=['赤','青','緑'];
 /* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
 // tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
@@ -195,6 +196,8 @@ function runLane(L){const paths=L.fork?[L.a.concat(L.b[0]),L.a.concat(L.b[1])]:[
   return {dmg,links,copy:copy.map(t=>Object.assign({},t))};}
 const laneLen=L=>L.a.length+(L.fork?Math.max(L.b[0].length,L.b[1].length):0);
 const newLane=()=>({a:[],fork:false,b:[[],[]]});
+// この番に取ったパーツは、それぞれ違うラインへ。全部のラインに1つずつ置いたら、また全部から選べる。いっぱいのラインは除く
+function okLines(lanes,used,lmax){const open=lanes.map((L,i)=>i).filter(i=>laneLen(lanes[i])<lmax);const fresh=open.filter(i=>!used.includes(i));return fresh.length?fresh:open;}
 const tgtList=(L,br)=>L.fork?L.b[br===1?1:br===0?0:(L.b[0].length<=L.b[1].length?0:1)]:L.a;
 function popLast(L){let from=L.fork?(L.b[1].length?L.b[1]:L.b[0].length?L.b[0]:null):null;if(!from)from=L.a;if(!from.length)return null;const t=from.pop();
   if(t.k==='fork'){L.fork=false;L.a=L.a.concat(L.b[0],L.b[1]);L.b=[[],[]];}return t;}
@@ -229,7 +232,7 @@ function cpuPick(s){const R=H.R,O=H.opt;const pref=['rep','fork','dup','twin','a
 function pickCards(s,idx){const R=H.R,O=H.opt;if(H.phase!=='pick'||R.ready[s]||!Array.isArray(idx))return;const u=[...new Set(idx.map(Number))].filter(i=>i>=0&&i<R.offer[s].length);
   if(u.length!==Math.min(O.pick,R.offer[s].length))return;R.hands[s]=u.map(i=>R.offer[s][i]);R.rdy[s]=R.hands[s].map(()=>0);R.rev[s]=R.hands[s].map(()=>false);R.ready[s]=true;checkStart();}
 function checkStart(){const R=H.R;if(!R.ready.every(Boolean))return;H.phase='play';log(`${R.names[0]}の先攻（最初の番はパーツ ${Math.max(1,H.opt.take-1)} つ）`);beginTurn();}
-function beginTurn(){const R=H.R;R.cpuNoCard=false;R.turns[R.turn]++;R.en=Math.min(H.opt.enmax,H.opt.en0+R.turns[R.turn]-1);R.took=0;R.card=0;R.bursts=0;R.amp=0;R.quick=false;R.twin=false;R.more=0;R.taken=R.tn===1?Math.max(1,H.opt.take-1):H.opt.take;later(500,cpuStep);}
+function beginTurn(){const R=H.R;R.cpuNoCard=false;R.ul=[];R.turns[R.turn]++;R.en=Math.min(H.opt.enmax,H.opt.en0+R.turns[R.turn]-1);R.took=0;R.card=0;R.bursts=0;R.amp=0;R.quick=false;R.twin=false;R.more=0;R.taken=R.tn===1?Math.max(1,H.opt.take-1):H.opt.take;later(500,cpuStep);}
 function endTurn(){const R=H.R;if(H.phase!=='play')return;const s=R.turn;
   // この番の終わりに、自分に向かっていたダメージが届く
   landFor(s);if(H.phase!=='play')return;
@@ -242,6 +245,7 @@ function hit(s,d,note){const R=H.R;R.hp[s]=Math.max(0,R.hp[s]-d);fx({t:'hit',o:s
 function fx(o){const R=H.R;o.id=R.fxid++;R.fx.push(o);if(R.fx.length>8)R.fx.shift();}
 const myTurn=s=>H.phase==='play'&&H.R.turn===s;
 function take(s,mi,li,br){const R=H.R;if(!myTurn(s)||R.took>=R.taken+R.more)return false;const p=R.mkt[mi];const L=R.lanes[s][li];if(!p||!L||laneLen(L)>=H.opt.lmax)return false;
+  const ok=okLines(R.lanes[s],R.ul,H.opt.lmax);if(!ok.includes(li))return false;if(ok.every(i=>R.ul.includes(i)))R.ul=[];R.ul.push(li);
   tgtList(L,br).push(p);R.mkt[mi]=rpart();R.took++;return true;}
 function useCard(s,hi,li,br,li2){const R=H.R;if(!myTurn(s))return false;const k=R.hands[s][hi];if(!k)return false;const E=EF[k],o=1-s;if(R.en<E.c||R.turns[s]<R.rdy[s][hi])return false;
   if(E.tgt==='own'){const L=R.lanes[s][li];if(!L||laneLen(L)>=H.opt.lmax)return false;
@@ -264,11 +268,11 @@ function burst(s,li){const R=H.R;if(!myTurn(s)||R.bursts>=(R.twin?2:1))return fa
   fx({t:'burst',s,d:total,off,send:d,links:r.links});log(`${R.names[s]}のフルバースト！ ${total}（つながり ${r.links}${amp?'・増幅 +'+amp:''}）${off?`・相殺 ${off}`:''}${d?`・${d} を送った（${R.names[o]}の番の終わりに届く）`:''}`);return true;}
 /* ---------- CPU ---------- */
 const clone=o=>JSON.parse(JSON.stringify(o));
-function bestPlace(lanes,p,lmax){let bi=-1,bv=-1e9,bb=null;lanes.forEach((L,li)=>{if(laneLen(L)>=lmax)return;const brs=L.fork?[0,1]:[null];brs.forEach(br=>{const X=clone(L);tgtList(X,br).push(p);const v=runLane(X).dmg-runLane(L).dmg-laneLen(L)*.15;if(v>bv){bv=v;bi=li;bb=br;}});});return {li:bi,br:bb,v:bv};}
+function bestPlace(lanes,p,lmax,used){const ok=okLines(lanes,used||[],lmax);let bi=-1,bv=-1e9,bb=null;lanes.forEach((L,li)=>{if(!ok.includes(li))return;const brs=L.fork?[0,1]:[null];brs.forEach(br=>{const X=clone(L);tgtList(X,br).push(p);const v=runLane(X).dmg-runLane(L).dmg-laneLen(L)*.15;if(v>bv){bv=v;bi=li;bb=br;}});});return {li:bi,br:bb,v:bv};}
 function cpuStep(){const R=H&&H.R;if(!R||H.phase!=='play')return;const s=R.turn,P=H.players.find(p=>p.id===R.pids[s]);if(!P||!P.cpu)return;const O=H.opt,lanes=R.lanes[s];
   const go=()=>{push();later(650,cpuStep);};
   // パーツを取る
-  if(R.took<R.taken+R.more){let best=null;R.mkt.forEach((p,mi)=>{const b=bestPlace(lanes,p,O.lmax);if(b.li>=0&&(!best||b.v>best.v))best=Object.assign({mi},b);});
+  if(R.took<R.taken+R.more){let best=null;R.mkt.forEach((p,mi)=>{const b=bestPlace(lanes,p,O.lmax,R.ul);if(b.li>=0&&(!best||b.v>best.v))best=Object.assign({mi},b);});
     if(best&&take(s,best.mi,best.li,best.br)){go();return;}R.took=R.taken+R.more;}
   // 効果カード
   if(R.hands[s].some((k,i)=>EF[k].c<=R.en&&R.turns[s]>=R.rdy[s][i])&&!R.cpuNoCard){const inc=R.inc[s].reduce((a,x)=>a+x.d,0),opMax=Math.max(0,...R.lanes[1-s].map(L=>runLane(L).dmg));let done=false;
@@ -290,7 +294,7 @@ function cpuStep(){const R=H&&H.R;if(!R||H.phase!=='play')return;const s=R.turn,
 /* ---------- 受け付け ---------- */
 function pubFor(pid){const base={ver:VER,phase:H.phase,players:H.players.map(p=>({id:p.id,name:p.name,online:p.online,cpu:p.cpu})),host:H.hostId,opt:H.opt};
   const R=H.R;if(R&&H.phase!=='lobby'){const me=R.pids.indexOf(pid);
-    base.g={gid:R.gid,pids:R.pids,names:R.names,hp:R.hp,lanes:R.lanes,mkt:R.mkt,turn:R.turn,tn:R.tn,en:R.en,took:R.took,taken:R.taken,more:R.more,card:R.card,bursts:R.bursts,amp:R.amp,quick:R.quick,twin:R.twin,
+    base.g={gid:R.gid,pids:R.pids,names:R.names,hp:R.hp,lanes:R.lanes,mkt:R.mkt,turn:R.turn,tn:R.tn,en:R.en,ul:R.ul,took:R.took,taken:R.taken,more:R.more,card:R.card,bursts:R.bursts,amp:R.amp,quick:R.quick,twin:R.twin,
       inc:R.inc,guard:R.guard,log:R.log.slice(0,14),win:R.win,me,fx:R.fx,ready:R.ready,used:R.used,nhand:R.hands.map(h=>h?h.length:0),
       offer:me>=0&&H.phase==='pick'?R.offer[me]:null,hand:me>=0?R.hands[me]:null,rdy:me>=0?R.rdy[me]:null,myt:me>=0?R.turns[me]:0,turns:R.turns,
       // 相手の手札：伏せたまま。使われたカードだけ表向き（休みの残りも）
@@ -371,12 +375,13 @@ function tokHTML(t){if(t.k==='p')return `<span class="pt c${t.c} " role="img" ar
   return `<span class="pt ef ${t.k==='col'?'col'+t.c:''}" role="img" aria-label="${t.k==='col'?COLN[t.c]+'にする':TOKNM[t.k]}" title="${t.k==='col'?COLN[t.c]+'にする':TOKNM[t.k]}">${t.k==='col'?`<span style="color:var(--c${t.c})">●</span>`:TOKLAB[t.k]}</span>`;}
 function cardHTML(k,opt){opt=opt||{};const E=EF[k];return `<button class="ec t-${E.tgt} ${opt.cls||''}" ${opt.attr||''} aria-label="${E.nm}：${E.d}"><div class="band">${TLAB[E.tgt]}</div><span class="n" aria-label="コスト ${E.c}">${'◆'.repeat(E.c)}</span><div class="nm">${E.nm}</div><div class="d">${E.d}</div><div class="cdl">${E.once?'一回きり':'休み '+E.cd+' 番'}</div>${opt.cd?`<span class="cdv">${opt.cd}</span>`:''}</button>`;}
 function laneHTML(L,s,li,mine,g){const my=g.turn===g.me&&V.phase==='play';
-  const placing=mine&&my&&LOC.mi!=null,selE=LOC.sel!=null&&g.hand?EF[g.hand[LOC.sel]]:null;
+  const placing=mine&&my&&LOC.mi!=null&&okLines(g.lanes[s],g.ul||[],V.opt.lmax).includes(li),selE=LOC.sel!=null&&g.hand?EF[g.hand[LOC.sel]]:null;
   const ownT=mine&&my&&(placing||(selE&&selE.tgt==='own')),oppT=!mine&&my&&selE&&selE.tgt==='opp';
   const tk=(list,br)=>{const t=(ownT&&(br!=null||!L.fork));return `<div class="tk ${t||(oppT&&br==null)?'tg':''}" ${t?`data-act="lane" data-li="${li}" ${br!=null?`data-br="${br}"`:''} role="button" tabindex="0"`:oppT&&br==null?`data-act="olane" data-li="${li}" role="button" tabindex="0"`:''}>${list.map(tokHTML).join('')||(br!=null?'<span class="empty">枝 '+(br+1)+'</span>':'<span class="empty">'+(mine?'ここにつなぐ':'まだ空')+'</span>')}</div>`;};
   const r=runLane(L);const body=L.fork?`<div class="br">${tk(L.a,null)}<div class="row" style="gap:3px;padding-left:14px"><span class="fork">┗</span>${tk(L.b[0],0)}</div><div class="row" style="gap:3px;padding-left:14px"><span class="fork">┗</span>${tk(L.b[1],1)}</div></div>`:tk(L.a,null);
   const canB=mine&&my&&g.bursts<(g.twin?2:1)&&L.a.length;
-  return `<div class="lane"><span class="no">${li+1}</span>${body}${mine?`<button class="burst" data-act="burst" data-li="${li}" ${canB?'':'disabled'}>バースト<small>${L.a.length?(r.dmg+(g.amp||0))+(g.inc[s].length?' 相殺':''):'—'}</small></button>`:`<span class="dmg">${r.dmg}</span>`}</div>`;}
+  const done=mine&&my&&(g.ul||[]).includes(li)&&!okLines(g.lanes[s],g.ul||[],V.opt.lmax).includes(li);
+  return `<div class="lane${done?' used':''}"><span class="no">${done?'✓':li+1}</span>${body}${mine?`<button class="burst" data-act="burst" data-li="${li}" ${canB?'':'disabled'}>バースト<small>${L.a.length?(r.dmg+(g.amp||0))+(g.inc[s].length?' 相殺':''):'—'}</small></button>`:`<span class="dmg">${r.dmg}</span>`}</div>`;}
 function boardHTML(g,s,mine){const inc=g.inc[s].reduce((a,x)=>a+x.d,0),gd=g.guard[s];
   const hand=mine?`<div class="hand">${(g.hand||[]).map((k,hi)=>cardHTML(k,{cls:(LOC.sel===hi?'sel':'')+(canUse(g,hi)?'':' dim'),attr:`data-act="hand" data-hi="${hi}"`,cd:cdText(g,hi)})).join('')||'<span class="sub">効果カードはもうありません</span>'}</div>`
     :`<div class="ohand" aria-label="相手の手札">${g.slots[s].map(x=>{if(!x)return '<div class="back" role="img" aria-label="伏せ札"></div>';const E=EF[x.k],T=g.turns[s],cur=g.turn===s,skip=cur?x.rdy-T-1:x.rdy-T-1,lab=(cur?x.rdy<=T:x.rdy<=T+1)?'<i>使える</i>':skip>0?`<em>あと${skip}番休み</em>`:'<em>次の番から</em>';
@@ -387,7 +392,7 @@ function boardHTML(g,s,mine){const inc=g.inc[s].reduce((a,x)=>a+x.d,0),gd=g.guar
     ${mine?'':hand}${inc?`<div class="inc" role="status"><b>⚠ ${inc}</b> ダメージが向かってきている <span class="sub">${esc(g.names[s])}の番の終わりに届く${mine?'・この番のバーストで相殺できる':''}</span></div>`:''}
     <div class="lanes">${g.lanes[s].map((L,li)=>laneHTML(L,s,li,mine,g)).join('')}</div>${mine?hand:''}</section>`;}
 function hint(g){if(V.phase!=='play')return '';if(g.me<0)return '観戦中';if(g.turn!==g.me)return `${esc(g.names[g.turn])}の番です`;
-  if(LOC.mi!=null)return 'つなぐラインを押してください';
+  if(LOC.mi!=null)return 'つなぐラインを押してください（この番に取ったパーツは、それぞれ違うラインへ）';
   if(LOC.sel!=null){const E=EF[g.hand[LOC.sel]];return E.tgt==='opp'?'相手のラインを選んでください':E.tgt==='own'?`「${E.nm}」を挟むラインを選んでください`:'';}
   const left=g.taken+g.more-g.took;return left>0?`場のパーツを押して、つなぐラインを選んでください（あと ${left} つ）`:'効果カード（エネルギーの範囲で何枚でも）、バースト、ターン終了';}
 function vPlay(){const g=V.g,me=g.me>=0?g.me:0,my=g.turn===g.me&&V.phase==='play';const left=g.taken+g.more-g.took;
@@ -417,7 +422,7 @@ function vLobby(){const O=V.opt,host=amHost();
       ${host?'<button class="btn primary wide" data-act="start">はじめる</button>':'<div class="sub">部屋主がはじめるのを待っています…</div>'}</section><section class="card">${rulesHTML()}</section>`;}
 function rulesHTML(){return `<details class="rules"><summary>ルール</summary><ul>
   <li>はじめに、やたやたデッキ（20種類×2枚）から15枚が自分にだけ配られる。7枚を選んで手札にする（相手には見えない）。選ばなかったカードはこの試合では使わない。</li>
-  <li>自分の番：①場のパーツ（2人で共有）を3つ取って、自分のラインの最後につなぐ（先攻の最初の番は2つ）②効果カードを、エネルギーの範囲で何枚でも使う ③フルバーストを1回まで（だれでもできる）。順番は自由。</li>
+  <li>自分の番：①場のパーツ（2人で共有）を3つ取って、自分のラインの最後につなぐ。<b>1つの番に取ったパーツは、それぞれ違うラインへ</b>（全部のラインに置いたら、また全部から選べる）（先攻の最初の番は2つ）②効果カードを、エネルギーの範囲で何枚でも使う ③フルバーストを1回まで（だれでもできる）。順番は自由。</li>
   <li>使ったカードは手札に残り、決まった番数（カードの下に「休み ○ 番」）だけ休んだら、また使える。「一回きり」のカードは使うとなくなる。</li>
   <li>エネルギーは自分の番ごとに 2、3、4、5（上限5）と増える。使い残しは持ち越さない。カードの右上の◆がコスト（1〜3）。</li>
   <li>バーストはラインを左から順に実行し、数字の合計がダメージ。となりが<b>同じ色</b>か<b>数字が1上がる</b>と「つながり」で、続くほどボーナス（+1、+2、+3 まで。上限は設定で変えられる）。</li>
