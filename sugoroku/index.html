@@ -110,15 +110,20 @@ table.t tr.me td{font-weight:800}
 @media (max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
 /* スマホの bet 中は、盤を上に貼りつけて、数字を押すと行き先が見えるように */
 @media (max-width:640px){#topinfo{flex-wrap:nowrap;min-width:0}#topinfo .looksel{flex:1 1 auto;min-width:0;max-width:150px}#topinfo .sub{white-space:nowrap;font-size:11.5px}.plstrip{overflow:visible}.plstrip li{flex:1 1 0;min-width:0;max-width:none;grid-template-columns:minmax(0,1fr)}.plstrip .pp{font-size:16px}
-  body.betting #wheel{max-width:160px}}
-@media (max-width:900px){body.betting .game>div:first-child{position:sticky;top:0;z-index:5;padding-top:4px;background:var(--bg)}body.betting .game .legend{display:none}}
+  .side>.card:first-child{display:grid;grid-template-columns:128px minmax(0,1fr);grid-auto-rows:auto;column-gap:12px;row-gap:6px;align-content:start;padding:10px 12px}
+  .side>.card:first-child>.phase{grid-column:2;grid-row:1;font-size:14px;min-height:0}.side>.card:first-child>.tbar{grid-column:2;grid-row:2;margin-top:0}
+  .side>.card:first-child>#wheel{grid-column:1;grid-row:1/span 3;max-width:128px;margin:0}
+  .side>.card:first-child>.stack{display:contents}.side>.card:first-child>.stack>*{grid-column:1/-1;margin:0}
+  .side>.card:first-child>.stack>.mypts{grid-column:2;grid-row:3;align-self:end;padding:6px 10px;flex-wrap:wrap}.side>.card:first-child .mypts b{font-size:28px}.side>.card:first-child .mypts{white-space:nowrap;font-size:13px}
+  .side>.card:first-child .f{margin:2px 0 0;font-size:12px}.game .legend{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding-bottom:2px}}
+@media (max-width:900px){body.playing .game>div:first-child{position:sticky;top:0;z-index:5;background:var(--bg)}}
 .boardbox{position:relative;background:var(--cork);border-radius:18px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),var(--shadow)}
 #bd{display:block;width:100%;touch-action:manipulation}
 .bhint{position:absolute;left:10px;top:10px;background:rgba(43,36,32,.85);color:#fffaf0;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700;pointer-events:none}
 .bhint[hidden]{display:none}
 .bzoom{position:absolute;right:10px;bottom:10px;min-height:44px;padding:4px 12px;font-size:13px;background:rgba(255,250,240,.92)}
 .side>.card{margin-bottom:10px}
-.phase{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
+.phase{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;min-height:34px;line-height:1.3}
 .phase .tm{margin-left:auto;font-variant-numeric:tabular-nums;font-size:22px}
 .tbar{height:6px;border-radius:99px;background:var(--rule);overflow:hidden;margin-top:6px}.tbar i{display:block;height:100%;background:var(--p);transition:width .2s linear}
 #wheel{display:block;width:100%;max-width:250px;aspect-ratio:1;margin:4px auto 0}
@@ -139,6 +144,7 @@ table.t tr.me td{font-weight:800}
 .item{display:flex;flex-direction:column;align-items:flex-start;border:1.5px solid var(--rule);background:var(--bg);border-radius:12px;padding:6px 10px;text-align:left;cursor:pointer;min-width:0;max-width:100%}
 .item b{font-size:14px}.item span{font-size:11px;color:var(--muted);line-height:1.4}
 .item .k{font-size:10px;font-weight:800;border-radius:6px;padding:0 6px;color:#fff;margin-bottom:2px}
+.shopl .it span.k{display:inline-block;color:#fff;font-size:10px;font-weight:800;border-radius:6px;padding:1px 6px;flex:none}
 .k.r{background:#2f7fd8}.k.p{background:#2f9a52}.k.s{background:#8a55c9}
 .item:disabled{opacity:.5;cursor:default}
 .pls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px}
@@ -183,7 +189,7 @@ table.t tr.me td{font-weight:800}
 <div class="wrap" id="wrap">
   <header class="top">
     <div class="logo"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M4 12h10a4 4 0 1 1 6 0h8v10a4 4 0 1 0 0 6v8H4z" fill="#d2543a"/><path d="M28 12h10v24H28v-8a4 4 0 1 0 0-6z" fill="#2f7fd8"/><circle cx="16" cy="25" r="3" fill="#fffaf0"/></svg>
-      <div><h1>つぎはぎ<span>すごろく</span></h1><small>みんなのbetでルーレットを作る ・ v14</small></div></div>
+      <div><h1>つぎはぎ<span>すごろく</span></h1><small>みんなのbetでルーレットを作る ・ v15</small></div></div>
     <div id="topinfo" class="row"></div>
   </header>
   <main id="app"></main>
@@ -203,7 +209,7 @@ table.t tr.me td{font-weight:800}
 /* つぎはぎすごろく：部屋主が盤とルーレットを計算して配る */
 'use strict';
 const PREFIX='sugoroku-room-';
-const VER=14;
+const VER=15;
 const MAXP=6;
 const COLORS=['#d2543a','#2f7fd8','#e3a21a','#8a55c9','#2f9a52','#e0628f'];
 const CPUN=['ころすけ','たまえ','ゲン','ミナ','すごろく丸','ハル'];
@@ -697,7 +703,7 @@ function vGame(){const mi=V.myIdx,me=V.pl[mi],cur=-1,bet=V.phase==='bet',build=V
   let phase='';
   if(bet)phase=`<div class="phase">bet タイム（${V.round}ラウンド）<span class="tm" id="tm"></span></div><div class="tbar"><i id="tbar"></i></div>`;
   else if(build)phase=`<div class="phase">ピースを置く時間（${V.round}ラウンド）<span class="tm" id="tm"></span></div><div class="tbar"><i id="tbar"></i></div>`;
-  else{const nc=Object.keys(V.choices||{}).length;phase=`<div class="phase">${V.sub==='spin'?'ルーレット、みんなで回します！':V.sub==='move'?(nc?'分かれ道を選んでいます':'みんなで移動中'):V.sub==='shop'?'お店で買い物中':'ラウンドのおわり'}<span class="tm" id="tm"></span></div>`;}
+  else{const nc=Object.keys(V.choices||{}).length;phase=`<div class="phase">${V.sub==='spin'?'ルーレット、みんなで回します！':V.sub==='move'?(nc?'分かれ道を選んでいます':'みんなで移動中'):V.sub==='shop'?'お店で買い物中':'ラウンドのおわり'}<span class="tm" id="tm"></span></div><div class="tbar" style="visibility:hidden"><i></i></div>`;}
   // 自分の操作
   let ctl='';
   if(me&&!me.fin){
@@ -712,10 +718,10 @@ function vGame(){const mi=V.myIdx,me=V.pl[mi],cur=-1,bet=V.phase==='bet',build=V
     <div class="items">${me.inv.length?me.inv.map((k,s)=>{const it=ITEMS[k];return `<button class="item" data-act="use" data-k="${s}" ${canUse(k)?'':'disabled'}><span class="k ${it[1]}">${it[1]==='r'?'ルーレット':it[1]==='p'?'ピース':'コマ'}</span><b>${esc(it[0])}</b><span>${esc(it[3])}</span></button>`;}).join(''):'<span class="sub">お店のマスに止まると買えます</span>'}</div>`:'';
   const st=(p,i)=>bet&&V.bets[p.id]?(V.bets[p.id].ok?'✓ 決定':'考え中'):build&&!p.fin&&!p.cpu?(V.ready&&V.ready[p.id]?'✓ 準備OK':'準備中'):V.phase==='play'&&V.spin&&V.spin.res&&V.spin.res[i]&&V.sub!=='spin'?`目 ${V.spin.res[i].n+(V.spin.res[i].add||0)}`:'';
   const pls=`<ul class="plstrip">${V.pl.map((p,i)=>`<li class="${i===mi?'me':''} ${p.fin?'fin':''}" style="--pc:${COLORS[p.col%COLORS.length]}"><span class="pn">${esc(p.name)}${i===mi?'<small>あなた</small>':''}</span><span class="pp">${p.pts}<small>P</small></span>
-    <span class="ps">${p.fin?'🏁 ゴール':V.board==='map'?`${Math.max(0,(V.nodes[p.at]||{}).mi)}マス目`:`${Math.min(p.lap+1,+V.laps)}/${V.laps}周`}${p.ninv?` ・ 🎒${p.ninv}`:''}${[p.rest?'休み':'',p.charm?'お守り':'',p.boost?'ブースト':'',p.pin?'ピタリ':'',(V.busy||[]).includes(p.id)?'ピース作り中':''].filter(Boolean).map(x=>` <i>${x}</i>`).join('')}</span>${st(p,i)?`<span class="pst">${st(p,i)}</span>`:''}</li>`).join('')}</ul>`;
+    <span class="ps">${p.fin?'🏁 ゴール':V.board==='map'?`${Math.max(0,(V.nodes[p.at]||{}).mi)}マス目`:`${Math.min(p.lap+1,+V.laps)}/${V.laps}周`}${p.ninv?` ・ 🎒${p.ninv}`:''}${[p.rest?'休み':'',p.charm?'お守り':'',p.boost?'ブースト':'',p.pin?'ピタリ':'',(V.busy||[]).includes(p.id)?'ピース作り中':''].filter(Boolean).map(x=>` <i>${x}</i>`).join('')}</span><span class="pst">${st(p,i)||'&nbsp;'}</span></li>`).join('')}</ul>`;
   return `<div class="game"><div class="mainc">${pls}<div class="boardbox"><canvas id="bd" aria-label="すごろくの盤"></canvas><button class="btn small bzoom" data-act="zoom">${(ZOOM?ZOOM==='near':innerWidth<620)?'全体を見る':'近くを見る'}</button><div class="bhint" id="bhint" ${PLACE||SWAPM?'':'hidden'}>${PLACE?'はめる場所を選ぶ':'作り直す分かれ道を選ぶ'}</div></div>
       <div class="legend" style="margin-top:6px">${legend}</div></div>
-    <div class="side"><div class="card">${phase}<canvas id="wheel" width="600" height="600" aria-label="ルーレット"></canvas>${ctl}</div>
+    <div class="side"><div class="card" style="min-height:${CTLH}px">${phase}<canvas id="wheel" width="600" height="600" aria-label="ルーレット"></canvas>${ctl}</div>
       ${me?`<div class="card">${inv}</div>`:''}
       <div class="card"><div class="f">できごと</div><ul class="log">${V.log.slice().reverse().map(t=>`<li>${t}</li>`).join('')}</ul></div></div></div>`;}
 function vEnd(){const r=V.result.rows,me=V.myIdx;
@@ -843,8 +849,9 @@ requestAnimationFrame(frame);
 let LASTKEY='',SLIDING=false,PENDR=false;const KEEPC={};
 document.addEventListener('pointerdown',e=>{if(e.target.id==='betr')SLIDING=true;});
 document.addEventListener('pointerup',()=>{if(SLIDING){SLIDING=false;if(PENDR){PENDR=false;render();}}});
+let CTLH=0;
 function render(){
-  topinfo();renderChat();const playing=!!(V&&(V.phase==='bet'||V.phase==='play'));document.body.classList.toggle('betting',!!(V&&V.phase==='bet'));document.body.classList.toggle('playing',playing||!!(V&&V.phase==='end'));
+  topinfo();renderChat();const playing=!!(V&&(V.phase==='bet'||V.phase==='play'||V.phase==='build'));document.body.classList.toggle('betting',!!(V&&V.phase==='bet'));document.body.classList.toggle('playing',playing||!!(V&&V.phase==='end'));
   let html,key;
   if(!V){html=vHome();key='home:'+NET.status+(NET.needReload?'r':'');}
   else{const {remain,...rest}=V;key=JSON.stringify([rest,MYID,NET.status,LB.n,LB.b,!!PLACE,!!SWAPM,MODAL,TARGET]);
@@ -858,6 +865,8 @@ function render(){
   $('#app').innerHTML=html;LASTKEY=key;
   // 盤とルーレットの canvas は作り直さずに使い回す（作り直すと一瞬大きさが変わって、画面がガタつく）
   paintPawns();
+  // 場面ごとに操作欄の高さが変わると下がガタつくので、ゲーム中はいちばん高かったときの高さを保つ
+  {const sc=document.querySelector('.side>.card');if(!sc||!V||V.phase==='lobby')CTLH=0;else{CTLH=Math.max(CTLH,sc.offsetHeight);sc.style.minHeight=CTLH+'px';}}
   ['bd','wheel'].forEach(id=>{const n=document.getElementById(id);if(!n)return;const keep=KEEPC[id];if(keep&&keep!==n){keep.setAttribute('aria-label',n.getAttribute('aria-label')||'');n.replaceWith(keep);}else KEEPC[id]=n;});
   if(aid){const n=document.getElementById(aid);if(n&&n.focus)n.focus();}
 }
