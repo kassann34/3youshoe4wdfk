@@ -65,7 +65,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 .hpbar i{display:block;height:100%;background:var(--accent);box-shadow:0 0 10px var(--accent);transition:width .3s}
 .hpn{font-family:var(--num);font-weight:800;font-size:20px;min-width:2.6em;text-align:right;color:var(--accent);text-shadow:0 0 12px rgba(77,255,176,.5);font-variant-numeric:tabular-nums}
 .tag{font-size:11px;border-radius:4px;padding:1px 8px;border:1px solid var(--rule);color:var(--muted);white-space:nowrap}
-.tag.g{color:var(--accent);border-color:rgba(77,255,176,.5)}
+.tag.g{color:var(--accent);border-color:rgba(77,255,176,.5)}.tag.w{color:var(--warn);border-color:rgba(255,95,122,.6);background:rgba(255,95,122,.08)}
 .inc{border:1px solid var(--warn);background:rgba(255,95,122,.08);border-radius:5px;padding:4px 10px;margin:6px 0;font-size:13px;box-shadow:0 0 14px rgba(255,95,122,.15)}
 .inc b{color:var(--warn);font-family:var(--num);font-size:18px;text-shadow:0 0 10px rgba(255,95,122,.5)}
 .lanes{display:grid;gap:6px;margin-top:6px}
@@ -155,7 +155,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v17</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v18</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
@@ -170,7 +170,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
    ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chaincard-room-';
-const VER=17;
+const VER=18;
 const COLN=['赤','青','緑','黒'];
 /* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
 // tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
@@ -200,7 +200,7 @@ const EKEYS=Object.keys(EF);
 const TLAB={own:'ラインに挟む',opp:'相手に',none:'すぐ効く'};
 const TOKLAB={col:'●',wild:'◆',plus:'+1',dbl:'×2',jump:'↷',rev:'⇆',rep:'⟲',dup:'⧉',fork:'⑂'};
 const TOKNM={col:'色',wild:'虹',plus:'+1',dbl:'倍速',jump:'ジャンプ',rev:'逆再生',rep:'リピート',dup:'複製',fork:'分岐'};
-const DEF_OPT={hp:40,lanes:3,mkt:5,take:3,offer:15,pick:7,lmax:14,en0:2,enmax:5,bcap:3};
+const DEF_OPT={hp:40,lanes:3,mkt:5,take:3,offer:15,pick:7,lmax:999,en0:2,enmax:5,bcap:3};
 /* ---------- ラインの実行（部屋主と画面で共通） ---------- */
 let BCAP=3;// つながりボーナスの上限（設定で変えられる）
 function runPath(list){let i=0,steps=0,dmg=0,links=0,run=0,brun=0,last=null,dir=1;const rep=new Set(),st={col:null,wild:false,plus:0,dbl:false,jump:false};
@@ -267,7 +267,11 @@ function beginTurn(){const R=H.R;R.cpuNoCard=false;R.ul=[];R.turns[R.turn]++;R.e
 function endTurn(){const R=H.R;if(H.phase!=='play')return;const s=R.turn;
   // この番の終わりに、自分に向かっていたダメージが届く
   landFor(s);if(H.phase!=='play')return;
+  // 長引いたら、番の終わりに消耗ダメージ（自分の7番目の番から 2、3、4…）
+  const ft=fatOf(R.turns[s]);if(ft>0){hit(s,ft,'消耗');if(H.phase!=='play')return;}
   R.turn=1-s;R.tn++;beginTurn();}
+// 消耗：自分の番が FAT0 番目以降なら、その番の終わりにダメージ
+const FAT0=7,fatOf=t=>t>=FAT0?t-FAT0+2:0;
 function landFor(s){const R=H.R;const due=R.inc[s].filter(x=>x.at<=R.tn);if(!due.length)return;R.inc[s]=R.inc[s].filter(x=>x.at>R.tn);
   let d=due.reduce((a,x)=>a+x.d,0);const g=R.guard[s];if(g.minus){d=Math.max(0,d-g.minus);}if(g.half)d=Math.ceil(d/2);const note=(g.minus?`かべ −${g.minus}`:'')+(g.half?'バリアで半分':'');R.guard[s]={half:false,minus:0};
   hit(s,d,note);}
@@ -419,13 +423,15 @@ function laneHTML(L,s,li,mine,g){const my=g.turn===g.me&&V.phase==='play';
   const canB=mine&&my&&g.bursts<(g.twin?2:1)&&L.a.length;
   const done=mine&&my&&(g.ul||[]).filter(x=>x===li).length>=PERLINE&&!okLines(g.lanes[s],g.ul||[],V.opt.lmax).includes(li);
   return `<div class="lane${done?' used':''}"><span class="no">${done?'✓':li+1}</span>${body}${mine?`<button class="burst" data-act="burst" data-li="${li}" ${canB?'':'disabled'}>バースト<small>${L.a.length?(r.dmg+(g.amp||0))+(g.inc[s].length?' 相殺':''):'—'}</small></button>`:`<span class="dmg">${r.dmg}</span>`}</div>`;}
+function fatTag(g,s){const t=g.turns[s]+(g.turn===s?0:1),f=fatOf(t);// この人の、いまの番（相手なら次の番）
+  if(f>0)return `<span class="tag w" title="番の終わりに受けるダメージ。番ごとに1ずつ増える">消耗 −${f}（番の終わり）</span>`;const n=FAT0-t;return n<=2?`<span class="tag">消耗まで あと${n}番</span>`:'';}
 function boardHTML(g,s,mine,bar){const inc=g.inc[s].reduce((a,x)=>a+x.d,0),gd=g.guard[s];
   const hand=mine?`<div class="hand">${(g.hand||[]).map((k,hi)=>cardHTML(k,{cls:(LOC.sel===hi?'sel':'')+(canUse(g,hi)?'':' dim'),attr:`data-act="hand" data-hi="${hi}"`,cd:cdText(g,hi)})).join('')||'<span class="sub">効果カードはもうありません</span>'}</div>`
     :`<div class="ohand" aria-label="相手の手札">${g.slots[s].map(x=>{if(!x)return '<div class="back" role="img" aria-label="伏せ札"></div>';const E=EF[x.k],T=g.turns[s],cur=g.turn===s,skip=cur?x.rdy-T-1:x.rdy-T-1,lab=(cur?x.rdy<=T:x.rdy<=T+1)?'<i>使える</i>':skip>0?`<em>あと${skip}番休み</em>`:'<em>次の番から</em>';
         const key=g.gid+':'+s+':'+x.k+':'+(g.used[s].length);const nw=!REVSEEN.has(g.gid+':'+s+':'+x.k);REVSEEN.add(g.gid+':'+s+':'+x.k);
         return `<div class="oc t-${E.tgt}${nw?' new':''}" data-k="${x.k}" title="${E.nm}：${E.d}"><b>${E.nm}</b><span>${'◆'.repeat(E.c)}</span>${lab}</div>`;}).join('')}</div>`;
   return `<section class="board ${mine?'me':'opp'} ${g.turn===s&&V.phase==='play'?'turn':''}"><div class="who"><span class="nm">${esc(g.names[s])}${mine?'（あなた）':''}</span>
-    <div class="hp"><div class="hpbar"><i style="width:${g.hp[s]/V.opt.hp*100}%"></i></div><span class="hpn">${g.hp[s]}</span></div>${gd.half?'<span class="tag g">バリア</span>':''}${gd.minus?`<span class="tag g">かべ −${gd.minus}</span>`:''}</div>
+    <div class="hp"><div class="hpbar"><i style="width:${g.hp[s]/V.opt.hp*100}%"></i></div><span class="hpn">${g.hp[s]}</span></div>${gd.half?'<span class="tag g">バリア</span>':''}${gd.minus?`<span class="tag g">かべ −${gd.minus}</span>`:''}${fatTag(g,s)}</div>
     ${mine?'':hand}${inc?`<div class="inc" role="status"><b>⚠ ${inc}</b> ダメージが向かってきている <span class="sub">${esc(g.names[s])}の番の終わりに届く${mine?'・この番のバーストで相殺できる':''}</span></div>`:''}
     ${bar||''}<div class="lanes">${g.lanes[s].map((L,li)=>laneHTML(L,s,li,mine,g)).join('')}</div>${mine?hand:''}</section>`;}
 function hint(g){if(V.phase!=='play')return '';if(g.me<0)return '観戦中';if(g.turn!==g.me)return `${esc(g.names[g.turn])}の番です`;
@@ -482,6 +488,7 @@ function rulesHTML(){return `<details class="rules"><summary>ルール</summary>
   <li>バーストはラインを左から順に実行し、数字の合計がダメージ。となりが<b>同じ色</b>か<b>数字が1上がる</b>と「つながり」で、続くほどボーナス（+1、+2、+3 まで）。</li>
   <li><b>黒</b>は「黒にする」でだけ作れる色。ほかの色とはつながらないが、黒どうしは数字に関係なくつながり、ボーナスが +3、+6、+9…と上限なしで伸びる。</li>
   <li>バーストのダメージは、<b>相手の次の番の終わりに届く</b>。相手はその番のあいだにバーストすれば相殺できる。余った分は送り返される。</li>
+  <li>長引いたときは<b>消耗</b>：自分の7番目の番から、番の終わりに 2 ダメージ。そこから番ごとに 3、4、5…と増える。</li>
   <li>相手の体力を 0 にしたら勝ち。</li></ul></details>`;}
 function deckHTML(){return `<div class="modal" data-act="close"><div class="box" data-stop="1" role="dialog" aria-label="やたやたデッキ"><div class="row" style="justify-content:space-between"><h2 style="margin:0">やたやたデッキ（20種類×2枚）</h2><button class="btn small" data-act="close">閉じる</button></div>
   <p class="sub">相手もこの中から7枚を持っています。押すと大きく見られます。</p><div class="gal">${EKEYS.map(k=>`<button class="t-${EF[k].tgt}" data-act="zoom" data-k="${k}">${artHTML(k)}<div class="gn">${EF[k].nm}<span>${'◆'.repeat(EF[k].c)}</span></div></button>`).join('')}</div></div></div>`;}
