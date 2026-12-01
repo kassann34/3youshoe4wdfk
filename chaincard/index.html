@@ -110,6 +110,9 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 .ohand .oc b{font-size:11.5px;line-height:1.15}.ohand .oc span{font-size:9px;color:var(--gold)}
 .ohand .oc em{font-style:normal;font-size:10px;color:var(--warn);font-weight:700}.ohand .oc i{font-style:normal;font-size:10px;color:var(--c2);font-weight:700}
 @keyframes flip{0%{transform:rotateY(90deg)}100%{transform:none}}
+.coach{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--accent);background:var(--on);border-radius:6px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.7;box-shadow:0 0 16px rgba(77,255,176,.18)}
+.coach .who{font-weight:800;color:var(--accent);letter-spacing:.1em;font-size:12px}
+.coach b{color:var(--accent)}
 .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
 .hint{font-size:12.5px;color:var(--accent);min-height:1.4em;letter-spacing:.04em}
 .steps{display:flex;gap:6px;flex-wrap:wrap}.steps span{font-size:11.5px;border-radius:4px;padding:2px 9px;border:1px solid var(--rule);color:var(--muted)}.steps span.done{color:#3f6b5a;text-decoration:line-through}
@@ -132,7 +135,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v11</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v12</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
@@ -147,7 +150,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
    ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chaincard-room-';
-const VER=11;
+const VER=12;
 const COLN=['赤','青','緑'];
 /* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
 // tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
@@ -221,12 +224,16 @@ const rpart=()=>{const r=Math.random();return {k:'p',c:Math.floor(Math.random()*
 function log(t){const R=H.R;R.log.unshift(t);if(R.log.length>40)R.log.pop();}
 let TMR=[];function later(ms,f){TMR.push(setTimeout(()=>{if(H)f();},ms));}function clearLater(){TMR.forEach(clearTimeout);TMR=[];}
 function startPick(){clearLater();if(H.players.length<2&&!H.players.some(p=>p.cpu))addPlayer(null,'CPU',true);
-  const ps=H.players.slice(0,2),O=H.opt;shuffle(ps);
+  const ps=H.players.slice(0,2),O=H.opt;if(H.tut){ps.sort((a,b)=>(a.cpu?1:0)-(b.cpu?1:0));}else shuffle(ps);
   const deal=()=>{const deck=[];EKEYS.forEach(k=>{deck.push(k,k);});return shuffle(deck).slice(0,O.offer);};
   H.R={gid:Math.random().toString(36).slice(2,8),pids:ps.map(p=>p.id),names:ps.map(p=>p.name),hp:[O.hp,O.hp],lanes:ps.map(()=>Array.from({length:O.lanes},newLane)),
     offer:ps.map(deal),hands:[null,null],rdy:[[],[]],rev:[[],[]],ready:[false,false],used:[[],[]],mkt:Array.from({length:O.mkt},rpart),
     turn:0,tn:1,en:0,turns:[0,0],took:0,taken:0,card:0,bursts:0,amp:0,quick:false,twin:false,more:0,inc:[[],[]],guard:[{half:false,minus:0},{half:false,minus:0}],log:[],win:-1,fx:[],fxid:1};
-  H.phase='pick';ps.forEach((p,s)=>{if(p.cpu)cpuPick(s);});checkStart();}
+  H.phase='pick';
+  if(H.tut){// チュートリアル：決まった7枚。あなたが先攻、CPU はやさしめ
+    const TH=[['red','blue','plus','rep','brk','bar','amp'],['green','plus','dbl','wall','brk','rest','jump']];
+    ps.forEach((p,s)=>{H.R.hands[s]=TH[p.cpu?1:0].slice();H.R.rdy[s]=H.R.hands[s].map(()=>0);H.R.rev[s]=H.R.hands[s].map(()=>false);H.R.ready[s]=true;});}
+  else ps.forEach((p,s)=>{if(p.cpu)cpuPick(s);});checkStart();}
 function cpuPick(s){const R=H.R,O=H.opt;const pref=['rep','fork','dup','twin','amp','wild','dbl','plus','red','blue','green','bar','brk','quick','rest','wall','more','pull','jump','rev'];
   const of=R.offer[s].map((k,i)=>({k,i})).sort((a,b)=>pref.indexOf(a.k)-pref.indexOf(b.k)+Math.random()*4-2);R.hands[s]=of.slice(0,O.pick).map(x=>x.k);R.rdy[s]=R.hands[s].map(()=>0);R.rev[s]=R.hands[s].map(()=>false);R.ready[s]=true;}
 function pickCards(s,idx){const R=H.R,O=H.opt;if(H.phase!=='pick'||R.ready[s]||!Array.isArray(idx))return;const u=[...new Set(idx.map(Number))].filter(i=>i>=0&&i<R.offer[s].length);
@@ -275,7 +282,7 @@ function cpuStep(){const R=H&&H.R;if(!R||H.phase!=='play')return;const s=R.turn,
   if(R.took<R.taken+R.more){let best=null;R.mkt.forEach((p,mi)=>{const b=bestPlace(lanes,p,O.lmax,R.ul);if(b.li>=0&&(!best||b.v>best.v))best=Object.assign({mi},b);});
     if(best&&take(s,best.mi,best.li,best.br)){go();return;}R.took=R.taken+R.more;}
   // 効果カード
-  if(R.hands[s].some((k,i)=>EF[k].c<=R.en&&R.turns[s]>=R.rdy[s][i])&&!R.cpuNoCard){const inc=R.inc[s].reduce((a,x)=>a+x.d,0),opMax=Math.max(0,...R.lanes[1-s].map(L=>runLane(L).dmg));let done=false;
+  if(R.hands[s].some((k,i)=>EF[k].c<=R.en&&R.turns[s]>=R.rdy[s][i])&&!R.cpuNoCard&&!(H.tut&&Math.random()<.4)){const inc=R.inc[s].reduce((a,x)=>a+x.d,0),opMax=Math.max(0,...R.lanes[1-s].map(L=>runLane(L).dmg));let done=false;
     const tryK=(k,f)=>{if(done)return;const hi=R.hands[s].findIndex((x,i)=>x===k&&R.turns[s]>=R.rdy[s][i]);if(hi>=0&&f(hi))done=true;};
     const longest=lanes.reduce((b,L,li)=>runLane(L).dmg>runLane(lanes[b]).dmg?li:b,0),best=runLane(lanes[longest]).dmg;
     if(best>=14){tryK('twin',hi=>lanes.filter(L=>L.a.length).length>=2&&useCard(s,hi));tryK('amp',hi=>useCard(s,hi));}
@@ -288,11 +295,11 @@ function cpuStep(){const R=H&&H.R;if(!R||H.phase!=='play')return;const s=R.turn,
   // バースト：相殺できる・大きい・ラインがいっぱい・とどめ
   const inc=R.inc[s].reduce((a,x)=>a+x.d,0);let fired=false;
   while(R.bursts<(R.twin?2:1)){let bi=-1,bd=0;lanes.forEach((L,li)=>{const d=runLane(L).dmg;if(d>bd){bd=d;bi=li;}});if(bi<0)break;
-    const full=laneLen(lanes[bi])>=O.lmax-2,lethal=Math.ceil((bd+R.amp)/2)>=R.hp[1-s]&&R.quick;if(inc>0||bd>=16||full||lethal||R.twin||R.amp){burst(s,bi);fired=true;}else break;if(H.phase!=='play')break;}
+    const full=laneLen(lanes[bi])>=O.lmax-2,lethal=Math.ceil((bd+R.amp)/2)>=R.hp[1-s]&&R.quick;if(inc>0||bd>=(H.tut?22:16)||full||lethal||R.twin||R.amp){burst(s,bi);fired=true;}else break;if(H.phase!=='play')break;}
   if(H.phase!=='play'){push();return;}
   endTurn();push();}
 /* ---------- 受け付け ---------- */
-function pubFor(pid){const base={ver:VER,phase:H.phase,players:H.players.map(p=>({id:p.id,name:p.name,online:p.online,cpu:p.cpu})),host:H.hostId,opt:H.opt};
+function pubFor(pid){const base={tut:!!H.tut,ver:VER,phase:H.phase,players:H.players.map(p=>({id:p.id,name:p.name,online:p.online,cpu:p.cpu})),host:H.hostId,opt:H.opt};
   const R=H.R;if(R&&H.phase!=='lobby'){const me=R.pids.indexOf(pid);
     base.g={gid:R.gid,pids:R.pids,names:R.names,hp:R.hp,lanes:R.lanes,mkt:R.mkt,turn:R.turn,tn:R.tn,en:R.en,ul:R.ul,took:R.took,taken:R.taken,more:R.more,card:R.card,bursts:R.bursts,amp:R.amp,quick:R.quick,twin:R.twin,
       inc:R.inc,guard:R.guard,log:R.log.slice(0,14),win:R.win,me,fx:R.fx,ready:R.ready,used:R.used,nhand:R.hands.map(h=>h?h.length:0),
@@ -332,7 +339,7 @@ function hostWire(c){
 function resetNet(){try{if(NET.conn)NET.conn.close();}catch(e){}NET.conns.forEach(c=>{try{c.close();}catch(e){}});try{if(NET.peer)NET.peer.destroy();}catch(e){}
   Object.assign(NET,{role:null,peer:null,conn:null,conns:[],code:null,status:'',solo:false});clearLater();H=null;V=null;MYID=null;LOC.sel=null;LOC.mi=null;LOC.picks=[];}
 function noPeer(){if(typeof Peer==='undefined'){NET.status='通信の仕組みを読み込めませんでした。インターネット接続を確かめて、ページを開き直してください';render();return true;}return false;}
-function soloRoom(){resetNet();NET.role='host';NET.solo=true;hostInit();H.hostId=addPlayer(TOK,NAME);addPlayer(null,'CPU',true);push();}
+function soloRoom(tut){resetNet();NET.role='host';NET.solo=true;hostInit();H.tut=!!tut;H.hostId=addPlayer(TOK,NAME);addPlayer(null,'CPU',true);push();}
 function createRoom(tries){tries=tries||0;if(noPeer())return;resetNet();
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const code=Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('');
   const peer=new Peer(PREFIX+code);NET.peer=peer;NET.role='host';NET.code=code;NET.status='部屋を準備しています…';hostInit();H.hostId=addPlayer(TOK,NAME);
@@ -357,7 +364,7 @@ function setRoomURL(code){try{const u=new URL(location.href);if(code)u.searchPar
 const roomLink=()=>{try{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('room',NET.code);return u.toString();}catch(e){return '';}};
 const amHost=()=>NET.role==='host';
 /* ---------- 画面 ---------- */
-const LOC={mi:null,sel:null,picks:[],deck:false};
+const LOC={mi:null,sel:null,picks:[],deck:false,tips:[]};
 let SEENFX=0,SEENGID=null;const REVSEEN=new Set();
 function setView(v,you){V=v;MYID=you;BCAP=v.opt&&v.opt.bcap||3;const g=v.g;
   if(g&&g.gid!==SEENGID){SEENGID=g.gid;SEENFX=g.fx.reduce((a,f)=>Math.max(a,f.id),0);LOC.picks=[];}
@@ -395,12 +402,29 @@ function hint(g){if(V.phase!=='play')return '';if(g.me<0)return '観戦中';if(g
   if(LOC.mi!=null)return 'つなぐラインを押してください（この番に取ったパーツは、それぞれ違うラインへ）';
   if(LOC.sel!=null){const E=EF[g.hand[LOC.sel]];return E.tgt==='opp'?'相手のラインを選んでください':E.tgt==='own'?`「${E.nm}」を挟むラインを選んでください`:'';}
   const left=g.taken+g.more-g.took;return left>0?`場のパーツを押して、つなぐラインを選んでください（あと ${left} つ）`:'効果カード（エネルギーの範囲で何枚でも）、バースト、ターン終了';}
+// チュートリアルの案内：いまの場面に合ったものを、1つずつ
+const TIPS={
+  take:'まずは<b>場のパーツ</b>を押して、つなぐ<b>ライン</b>を押します。1つの番に3つ取って、それぞれ<b>違うライン</b>に置きます。',
+  link:'ラインのとなりどうしが<b>同じ色</b>か<b>数字が1上がる</b>と「つながり」。続けてつながるほどボーナス（+1、+2、+3）。バーストボタンの数字が、いま撃ったときのダメージです。',
+  card:'下の<b>効果カード</b>は、右上の◆がコスト。毎ターンのエネルギー（◆）の範囲で何枚でも使えます。「赤にする」をラインに挟むと、次のパーツが赤になって、つながりを作れます。',
+  burst:'ラインが育ったら<b>バースト</b>。ダメージは<b>相手の次の番の終わり</b>に届きます。相手はそのあいだにバーストして打ち消せる（相殺）ので、撃つタイミングが大事です。',
+  inc:'相手のバーストが<b>向かってきています</b>。この番にバーストすれば、そのぶん<b>相殺</b>できます。余った分は相手に送り返されます。受けるなら「バリア」で半分にする手も。',
+  rep:'<b>リピート</b>（◆◆◆）は、そこまで来たら最初からもう一周。パーツが3つ以上あるラインの最後に挟むと、ダメージが大きく伸びます。',
+  opp:'相手の手札は伏せ札。<b>使われたカードは表に返り</b>、休みの残りが見えます。「いまは崩すを使えない」などを読んで動きましょう。',
+  rest:'使ったカードは手札に残り、カードの下の「休み ○ 番」だけ休んだら、また使えます。',
+  end:'この番にできることが終わったら<b>ターン終了</b>。'};
+function coach(g){if(!V.tut||g.me<0||V.phase!=='play')return '';const my=g.turn===g.me,seen=k=>LOC.tips.includes(k);
+  const lanes=g.lanes[g.me],hasPart=lanes.some(L=>L.a.some(t=>t.k==='p')),best=Math.max(...lanes.map(L=>runLane(L).dmg));
+  const ifs=[['take',my&&g.took===0],['link',hasPart],['card',my&&g.took>=g.taken&&g.en>=1],['inc',my&&g.inc[g.me].length>0],['burst',my&&best>=8],
+    ['rep',my&&g.en>=3&&lanes.some(L=>L.a.filter(t=>t.k==='p').length>=3)&&g.hand.includes('rep')],['opp',g.slots[1-g.me].some(x=>x)],['rest',g.rdy.some(r=>r>g.myt)],['end',my&&g.took>=g.taken+g.more]];
+  const t=ifs.find(([k,c])=>c&&!seen(k));if(!t)return '';
+  return `<div class="coach" role="note"><span class="who">ガイド</span><div>${TIPS[t[0]]}</div><button class="btn small" data-act="tip" data-k="${t[0]}">わかった</button></div>`;}
 function vPlay(){const g=V.g,me=g.me>=0?g.me:0,my=g.turn===g.me&&V.phase==='play';const left=g.taken+g.more-g.took;
   const mkt=g.mkt.map((p,mi)=>`<button class="pt lg c${p.c} ${my&&left>0?'can':''} ${LOC.mi===mi?'on':''}" ${my&&left>0?`data-act="mkt" data-mi="${mi}"`:''} aria-label="場のパーツ ${COLN[p.c]}の${p.n}">${p.n}</button>`).join('');
   const steps=my?`<div class="steps"><span class="${left<=0?'done':''}">パーツ ${g.took}/${g.taken+g.more}</span><span class="en">エネルギー ${'<i></i>'.repeat(g.en)}${g.en?'':'0'}</span><span class="${g.bursts>=(g.twin?2:1)?'done':''}">バースト ${g.bursts}/${g.twin?2:1}</span>${g.amp?`<span>増幅 +${g.amp}</span>`:''}${g.quick?'<span>速攻</span>':''}</div>`:'';
   return `${boardHTML(g,1-me,false)}
     <div class="card" style="margin:10px 0;padding:10px"><div class="row" style="justify-content:space-between"><b>場のパーツ</b><span class="sub">2人で共有。取ったら補充される</span></div><div class="mkt" style="margin-top:8px">${mkt}</div></div>
-    <div class="bar"><span class="hint">${hint(g)}</span><span style="margin-left:auto"></span>${steps}${LOC.mi!=null||LOC.sel!=null?'<button class="btn small" data-act="unsel">やめる</button>':''}${my?'<button class="btn small" data-act="end">ターン終了</button>':''}</div>
+    ${coach(g)}<div class="bar"><span class="hint">${hint(g)}</span><span style="margin-left:auto"></span>${steps}${LOC.mi!=null||LOC.sel!=null?'<button class="btn small" data-act="unsel">やめる</button>':''}${my?'<button class="btn small" data-act="end">ターン終了</button>':''}</div>
     ${boardHTML(g,me,g.me>=0)}
     <div class="card" style="margin-top:10px;padding:10px"><div class="row" style="justify-content:space-between"><b>記録</b><button class="btn small" data-act="deck">やたやたデッキの一覧</button></div><div class="log">${g.log.map(l=>`<div>${esc(l)}</div>`).join('')}</div></div>`;}
 function vPick(){const g=V.g;if(g.me<0)return '<div class="card">選んでいます…</div>';const O=V.opt;
@@ -410,7 +434,8 @@ function vPick(){const g=V.g;if(g.me<0)return '<div class="card">選んでいま
     <button class="btn primary wide" style="margin-top:12px" data-act="pickok" ${LOC.picks.length===Math.min(O.pick,g.offer.length)?'':'disabled'}>これで決定（${LOC.picks.length}/${O.pick}）</button></section>`;}
 function vHome(){return `<section class="card stack"><h2>はじめる</h2>
     <div><label class="f" for="name">なまえ</label><input type="text" id="name" maxlength="12" value="${esc(NAME)}" autocomplete="nickname"></div>
-    <div class="grid2"><button class="btn primary" data-act="solo">CPU と対戦</button><button class="btn" data-act="create">部屋を作って友だちと</button></div>
+    <button class="btn primary wide" data-act="tut">はじめての人へ：チュートリアル<span class="sub" style="display:block;font-weight:500;color:#032116">決まった7枚で、ガイドつきで CPU と遊ぶ</span></button>
+    <div class="grid2"><button class="btn" data-act="solo">CPU と対戦</button><button class="btn" data-act="create">部屋を作って友だちと</button></div>
     <div><label class="f" for="code">部屋のコードで参加</label><div class="row"><input type="text" id="code" maxlength="8" style="flex:1;min-width:0;text-transform:uppercase" placeholder="ABCD" autocomplete="off"><button class="btn" data-act="join">参加</button></div></div>
     ${NET.status?`<div class="err">${esc(NET.status)}</div>`:''}</section><section class="card">${rulesHTML()}<div class="row" style="margin-top:8px"><button class="btn small" data-act="deck">やたやたデッキの一覧</button></div></section>`;}
 const OPTL=[['bcap','つながりボーナスの上限',1,20],['en0','最初の番のエネルギー',1,10],['enmax','エネルギーの上限',1,10],['hp','体力',10,200],['lanes','ラインの数',1,4],['mkt','場に並ぶパーツ',2,8],['take','1ターンに取るパーツ',1,4],['offer','配られる効果カード',3,40],['pick','選ぶ効果カード',1,20],['lmax','1本のラインに置ける数',4,30]];
@@ -442,6 +467,7 @@ function onAct(b){const a=b.dataset.act,g=V&&V.g;
   if(a==='close'){LOC.deck=false;render();return;}
   if(a==='deck'){LOC.deck=true;render();return;}
   if(a==='solo'){saveName();soloRoom();}
+  else if(a==='tut'){saveName();LOC.tips=[];soloRoom(true);send({t:'start'});}
   else if(a==='create'){saveName();createRoom();}
   else if(a==='join'){saveName();joinRoom(($('#code')||{}).value||'');}
   else if(a==='leave'){if(!V||V.phase!=='play'||confirm('ゲームをやめますか？'))leave();}
@@ -454,6 +480,7 @@ function onAct(b){const a=b.dataset.act,g=V&&V.g;
   else if(a==='olane'){if(LOC.sel!=null){const hi=LOC.sel;LOC.sel=null;send({t:'card',hi,li:+b.dataset.li});}}
   else if(a==='hand'){if(!g||g.turn!==g.me||V.phase!=='play')return;const hi=+b.dataset.hi,E=EF[g.hand[hi]];LOC.mi=null;if(g.rdy[hi]>g.myt){toast(`休み中です（${cdText(g,hi)||'次の番から'}）`);return;}if(E.c>g.en){toast(`エネルギーが足りません（コスト ${E.c}）`);return;}
     if(E.tgt==='none'){if(LOC.sel===hi){LOC.sel=null;send({t:'card',hi});}else{LOC.sel=hi;render();toast(`もう一度押すと「${E.nm}」を使います`);}return;}LOC.sel=LOC.sel===hi?null:hi;render();}
+  else if(a==='tip'){LOC.tips.push(b.dataset.k);render();}
   else if(a==='unsel'){LOC.mi=null;LOC.sel=null;render();}
   else if(a==='burst'){LOC.mi=null;LOC.sel=null;send({t:'burst',li:+b.dataset.li});}
   else if(a==='end'){LOC.mi=null;LOC.sel=null;send({t:'end'});}
