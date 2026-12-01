@@ -50,7 +50,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--p);outline
 .btn.hot{background:var(--p);color:#fff;border-color:var(--p)}
 .btn.wide{width:100%}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.small{min-height:34px;padding:4px 12px;font-size:13px}
+.btn.small{min-height:44px;padding:4px 12px;font-size:13px}
 .err{color:var(--warn);font-size:14px;margin-top:8px}
 .note{color:var(--muted);font-size:14px;margin-top:8px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -87,7 +87,7 @@ table.t tr.me td{font-weight:800}
 .pawns button{border:1.5px solid var(--rule);background:var(--bg);border-radius:12px;padding:4px 2px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:700}
 .pawns button[aria-pressed="true"]{border-color:var(--p);background:var(--p-soft);box-shadow:inset 0 0 0 1px var(--p)}
 .pawns canvas{width:44px;height:48px}
-.looksel{width:auto!important;min-height:34px;padding:4px 8px!important;font-size:13px!important;border-radius:999px!important;background:var(--surface)!important}
+.looksel{width:auto!important;min-height:44px;padding:4px 8px!important;font-size:13px!important;border-radius:999px!important;background:var(--surface)!important}
 /* 見た目：ボードゲーム（厚紙と印刷の色） */
 [data-look="board"] .btn{border-width:2px;border-color:var(--ink)}
 [data-look="board"] .btn.hot,[data-look="board"] .btn.primary{box-shadow:3px 3px 0 var(--ink)}
@@ -109,12 +109,14 @@ table.t tr.me td{font-weight:800}
 [data-look="pop"] .mypts{background:var(--p-soft);border-radius:18px}
 @media (max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
 /* スマホの bet 中は、盤を上に貼りつけて、数字を押すと行き先が見えるように */
+@media (max-width:640px){#topinfo{flex-wrap:nowrap;min-width:0}#topinfo .looksel{flex:1 1 auto;min-width:0;max-width:150px}#topinfo .sub{white-space:nowrap;font-size:11.5px}.plstrip{overflow:visible}.plstrip li{flex:1 1 0;min-width:0;max-width:none;grid-template-columns:minmax(0,1fr)}.plstrip .pp{font-size:16px}
+  body.betting #wheel{max-width:160px}}
 @media (max-width:900px){body.betting .game>div:first-child{position:sticky;top:0;z-index:5;padding-top:4px;background:var(--bg)}body.betting .game .legend{display:none}}
 .boardbox{position:relative;background:var(--cork);border-radius:18px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),var(--shadow)}
 #bd{display:block;width:100%;touch-action:manipulation}
 .bhint{position:absolute;left:10px;top:10px;background:rgba(43,36,32,.85);color:#fffaf0;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700;pointer-events:none}
 .bhint[hidden]{display:none}
-.bzoom{position:absolute;right:10px;bottom:10px;min-height:32px;padding:4px 12px;font-size:13px;background:rgba(255,250,240,.92)}
+.bzoom{position:absolute;right:10px;bottom:10px;min-height:44px;padding:4px 12px;font-size:13px;background:rgba(255,250,240,.92)}
 .side>.card{margin-bottom:10px}
 .phase{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
 .phase .tm{margin-left:auto;font-variant-numeric:tabular-nums;font-size:22px}
@@ -156,10 +158,10 @@ table.t tr.me td{font-weight:800}
 .opt button[aria-pressed="true"]{border-color:var(--p);background:var(--p-soft)}
 .shopl{display:flex;flex-direction:column;gap:6px}
 .shopl .it{display:flex;align-items:center;gap:8px;border:1px solid var(--rule);border-radius:12px;padding:8px 10px;background:var(--bg)}
-.shopl .it.sold{opacity:.5}
+.shopl .it.sold{opacity:.5}.shopl .it .btn{min-width:56px}
 .shopl .it div{flex:1;min-width:0;line-height:1.4}.shopl .it b{font-size:14px}.shopl .it span{display:block;font-size:12px;color:var(--muted)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted)}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+.legend span{display:inline-flex;align-items:center;gap:4px}.legend i{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;font-style:normal;font-size:11px;font-weight:800;color:#fff;border:1px solid rgba(0,0,0,.12)}.legend i.lt{color:var(--ink)}
 .chat{position:fixed;right:16px;bottom:16px;z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:calc(100vw - 32px)}
 .chat-tab{border:1.5px solid var(--ink);background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .cbadge{background:var(--p);color:#fff;border-radius:999px;font-size:12px;min-width:20px;padding:0 6px;text-align:center}
@@ -181,7 +183,7 @@ table.t tr.me td{font-weight:800}
 <div class="wrap" id="wrap">
   <header class="top">
     <div class="logo"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M4 12h10a4 4 0 1 1 6 0h8v10a4 4 0 1 0 0 6v8H4z" fill="#d2543a"/><path d="M28 12h10v24H28v-8a4 4 0 1 0 0-6z" fill="#2f7fd8"/><circle cx="16" cy="25" r="3" fill="#fffaf0"/></svg>
-      <div><h1>つぎはぎ<span>すごろく</span></h1><small>みんなのbetでルーレットを作る ・ v13</small></div></div>
+      <div><h1>つぎはぎ<span>すごろく</span></h1><small>みんなのbetでルーレットを作る ・ v14</small></div></div>
     <div id="topinfo" class="row"></div>
   </header>
   <main id="app"></main>
@@ -201,7 +203,7 @@ table.t tr.me td{font-weight:800}
 /* つぎはぎすごろく：部屋主が盤とルーレットを計算して配る */
 'use strict';
 const PREFIX='sugoroku-room-';
-const VER=13;
+const VER=14;
 const MAXP=6;
 const COLORS=['#d2543a','#2f7fd8','#e3a21a','#8a55c9','#2f9a52','#e0628f'];
 const CPUN=['ころすけ','たまえ','ゲン','ミナ','すごろく丸','ハル'];
@@ -650,7 +652,7 @@ function setView(v,you){const prev=V;V=v;MYID=you;VIEWAT=performance.now();
   if(v&&v.phase!=='bet'){TARGET=null;}
   render();}
 function topinfo(){const el=$('#topinfo');const lk=`<select id="look" class="looksel" aria-label="見た目">${Object.entries(LOOKS).map(([k,l])=>`<option value="${k}" ${k===LOOKK?'selected':''}>見た目：${l.name}</option>`).join('')}</select>`;if(!V){el.innerHTML=lk;return;}
-  el.innerHTML=lk+`${NET.code?`<span class="chip">部屋 <b>${esc(NET.code)}</b></span>`:'<span class="chip">ひとりで</span>'}<button class="btn small" data-act="leave">${NET.solo?'もどる':'退出'}</button>`;}
+  el.innerHTML=lk+`${NET.code?`<span class="chip">部屋 <b>${esc(NET.code)}</b></span>`:'<span class="sub">CPUと対戦中</span>'}<button class="btn small" data-act="leave">${NET.solo?'もどる':'退出'}</button>`;}
 function rulesHTML(open){return `<div class="card"><details class="rules" ${open?'open':''}><summary>あそびかた</summary><ol>
   <li>毎ラウンド、みんなが<b>「出てほしい数字（1〜${MAXN}）」と「betするポイント」</b>を決めます。その数字だけでルーレットができて、<b>多くbetした数字ほど広くなります</b>。betしたポイントはなくなります。</li>
   <li>ラウンドの流れ：<b>ピースを置く</b>（持っている人がいるときだけ）→ <b>bet</b>（みんな同時）→ <b>ルーレット</b>（みんなで1回。まわりに一人一本ずつ針があり、自分の針が止まった数字だけ進む）→ <b>移動と止まったマスの効果</b>。人の数字に止まることも。</li>
@@ -667,8 +669,8 @@ function vHome(){
     <div><label class="f" for="name">あなたの名前</label><input type="text" id="name" maxlength="12" placeholder="例：たろう" value="${esc(NAME)}" autocomplete="nickname"></div>
     <button class="btn primary wide" data-act="create">部屋を作る</button>
     <div><label class="f" for="code">部屋のコードで参加</label>
-      <div class="row"><input type="text" id="code" maxlength="8" placeholder="ABCD" value="${esc(D.code)}" autocomplete="off" style="flex:1;min-width:120px;text-transform:uppercase;letter-spacing:.15em">
-      <button class="btn primary" data-act="join">参加する</button><button class="btn" data-act="watch">観戦</button></div></div>
+      <input type="text" id="code" maxlength="8" placeholder="ABCD" value="${esc(D.code)}" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em">
+      <div class="grid2" style="margin-top:8px"><button class="btn primary" data-act="join">参加する</button><button class="btn" data-act="watch">観戦だけする</button></div></div>
     <button class="btn wide" data-act="solo">ひとりで遊ぶ（CPUと）</button>
     ${NET.status?`<div class="${/でき|ません|切れ|見つかり|エラー|入れて|古い/.test(NET.status)?'err':'note'}">${esc(NET.status)}</div>`:''}
     ${NET.needReload?'<button class="btn primary wide" data-act="reload">再読み込みする</button>':''}
@@ -691,7 +693,7 @@ const plName=i=>V.pl[i]?esc(V.pl[i].name):'';
 const plDot=i=>V.pl[i]?`<span class="dot" style="background:${COLORS[V.pl[i].col%COLORS.length]}"></span>`:'';
 function remainMs(){if(NET.role==='host'&&H&&H.endsAt)return Math.max(0,H.endsAt-Date.now());return V.remain==null?null:Math.max(0,V.remain-(performance.now()-VIEWAT));}
 function vGame(){const mi=V.myIdx,me=V.pl[mi],cur=-1,bet=V.phase==='bet',build=V.phase==='build';
-  const legend=Object.entries(SQ).filter(([k])=>k!=='start'&&k!=='goal').map(([k,s])=>`<span><i style="background:${tileCol(k)}"></i>${s[0]}</span>`).join('');
+  const legend=Object.entries(SQ).filter(([k])=>k!=='start'&&k!=='goal').map(([k,s])=>`<span><i class="${k===''?'lt':''}" style="background:${tileCol(k)}" aria-hidden="true">${nodeLab(k)}</i>${s[0]}</span>`).join('');
   let phase='';
   if(bet)phase=`<div class="phase">bet タイム（${V.round}ラウンド）<span class="tm" id="tm"></span></div><div class="tbar"><i id="tbar"></i></div>`;
   else if(build)phase=`<div class="phase">ピースを置く時間（${V.round}ラウンド）<span class="tm" id="tm"></span></div><div class="tbar"><i id="tbar"></i></div>`;
@@ -735,7 +737,7 @@ function modalHTML(){const mi=V&&V.myIdx,me=V&&V.pl[mi];if(!me)return '';
 function renderModal(){const h=modalHTML(),m=$('#modal');if(!h){m.hidden=true;return;}if($('#modalc').dataset.h!==h){$('#modalc').innerHTML=h;$('#modalc').dataset.h=h;}m.hidden=false;}
 /* ---------- 盤をかく ---------- */
 let BS=1,ROT=false;
-function nodeLab(t){return {start:'S',plus:'＋',minus:'−',shop:'店',fwd:'→',back:'←',rest:'休',bonus:'★',goal:'ゴール',chance:'？',toll:'通',gain:'分','':''}[t]??'';}
+function nodeLab(t){return {start:'S',plus:'＋',minus:'−',shop:'店',fwd:'→',back:'←',rest:'休',bonus:'★',goal:'ゴール',chance:'！',toll:'通',gain:'分','':''}[t]??'';}
 // 盤の大きさ（盤の形ごとの空きマスの範囲）
 let BW=1000,BH=800,OX=0,OY=0,BKEY='',REG=[],VIEW=null,ZOOM=null,DEST=null,ASP=.8;
 // bet 中に選んでいる数字で、どこまで行けるか（分かれ道はぜんぶ。道の先がまだないところは「この先へ」）
