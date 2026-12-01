@@ -13,7 +13,7 @@
 /* 六角形パズルと同じデジタルな雰囲気を、緑で：黒に近い深緑、ミントの細い線と光、等幅寄りの文字、数字は Orbitron。
    パーツは赤●・青▲・緑■（色に加えて印でも見分けられる）。カードは暗い板にシアンの縁 */
 :root{--bg:#04100c;--panel:#08180f;--ink:#e6fff4;--muted:#7fae9c;--rule:#173a2f;--accent:#4dffb0;--warn:#ff5f7a;--btn:#0b2119;--on:rgba(77,255,176,.13);
-  --c0:#ff5f6d;--c1:#4d9bff;--c2:#b5e83a;--gold:#ffd166;--efx:#0d2a20;
+  --c0:#ff5f6d;--c1:#4d9bff;--c2:#b5e83a;--c3:#e8ece9;--gold:#ffd166;--efx:#0d2a20;
   --font:"M PLUS 1 Code","Hiragino Sans","Yu Gothic",ui-monospace,system-ui,sans-serif;--num:"Orbitron","M PLUS 1 Code",ui-monospace,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -46,11 +46,11 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 /* パーツ：暗い升に、色の縁と光 */
 .pt{--s:34px;--cc:var(--accent);position:relative;width:var(--s);height:var(--s);border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--num);font-weight:800;font-size:calc(var(--s)*.46);color:var(--cc);flex:none;
   background:color-mix(in srgb,var(--cc) 16%,#06140e);border:1.5px solid var(--cc);box-shadow:0 0 10px color-mix(in srgb,var(--cc) 35%,transparent),inset 0 0 8px color-mix(in srgb,var(--cc) 20%,transparent);padding:0}
-.pt.c0{--cc:var(--c0)}.pt.c1{--cc:var(--c1)}.pt.c2{--cc:var(--c2)}
+.pt.c0{--cc:var(--c0)}.pt.c1{--cc:var(--c1)}.pt.c2{--cc:var(--c2)}.pt.c3{--cc:var(--c3);background:#000}
 .pt::after{position:absolute;right:2px;top:0;font-size:calc(var(--s)*.24);opacity:.85;font-family:var(--font)}
-.pt.c0::after{content:"●"}.pt.c1::after{content:"▲"}.pt.c2::after{content:"■"}
+.pt.c0::after{content:"●"}.pt.c1::after{content:"▲"}.pt.c2::after{content:"■"}.pt.c3::after{content:"◆"}
 .pt.ef{--cc:#b9c8ff;background:var(--efx);font-family:var(--font);font-size:calc(var(--s)*.4);border-style:dashed}.pt.ef::after{content:none}
-.pt.ef.col0{--cc:var(--c0)}.pt.ef.col1{--cc:var(--c1)}.pt.ef.col2{--cc:var(--c2)}
+.pt.ef.col0{--cc:var(--c0)}.pt.ef.col1{--cc:var(--c1)}.pt.ef.col2{--cc:var(--c2)}.pt.ef.col3{--cc:var(--c3);background:#000}
 .pt.lg{--s:48px}
 .mkt{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .mkt .pt{cursor:default}.mkt .pt.can{cursor:pointer}
@@ -155,7 +155,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v16</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v17</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
@@ -170,15 +170,15 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
    ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chaincard-room-';
-const VER=16;
-const COLN=['赤','青','緑'];
+const VER=17;
+const COLN=['赤','青','緑','黒'];
 /* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
 // tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
 const EF={
   red:{nm:'赤にする',c:1,cd:1,tok:{k:'col',c:0},tgt:'own',d:'次のパーツを赤にする'},
   blue:{nm:'青にする',c:1,cd:1,tok:{k:'col',c:1},tgt:'own',d:'次のパーツを青にする'},
   green:{nm:'緑にする',c:1,cd:1,tok:{k:'col',c:2},tgt:'own',d:'次のパーツを緑にする'},
-  wild:{nm:'虹にする',c:2,cd:2,tok:{k:'wild'},tgt:'own',d:'次のパーツは、どの色ともつながる'},
+  black:{nm:'黒にする',c:1,cd:1,tok:{k:'col',c:3},tgt:'own',d:'次のパーツを黒に。黒どうしは必ずつながり、ボーナスは上限なし。ほかの色とはつながらない'},
   plus:{nm:'ひとつ上げる',c:1,cd:1,tok:{k:'plus'},tgt:'own',d:'次のパーツの数字 +1'},
   dbl:{nm:'倍速',c:2,cd:2,tok:{k:'dbl'},tgt:'own',d:'次のパーツを2回数える'},
   jump:{nm:'ジャンプ',c:1,cd:1,tok:{k:'jump'},tgt:'own',d:'次の1つを飛ばす'},
@@ -203,13 +203,16 @@ const TOKNM={col:'色',wild:'虹',plus:'+1',dbl:'倍速',jump:'ジャンプ',rev
 const DEF_OPT={hp:40,lanes:3,mkt:5,take:3,offer:15,pick:7,lmax:14,en0:2,enmax:5,bcap:3};
 /* ---------- ラインの実行（部屋主と画面で共通） ---------- */
 let BCAP=3;// つながりボーナスの上限（設定で変えられる）
-function runPath(list){let i=0,steps=0,dmg=0,links=0,run=0,last=null,dir=1;const rep=new Set(),st={col:null,wild:false,plus:0,dbl:false,jump:false};
+function runPath(list){let i=0,steps=0,dmg=0,links=0,run=0,brun=0,last=null,dir=1;const rep=new Set(),st={col:null,wild:false,plus:0,dbl:false,jump:false};
   // 逆再生：その位置から後ろを反転した列を、あらかじめ作っておく
   const rv=list.findIndex(t=>t.k==='rev');if(rv>=0)list=list.slice(0,rv+1).concat(list.slice(rv+1).reverse());
   while(i<list.length&&steps<400){steps++;const t=list[i];
     if(st.jump){st.jump=false;i++;continue;}
     if(t.k==='p'){const w=st.wild||t.c<0,c=st.col!=null?st.col:t.c,n=t.n+st.plus,times=st.dbl?2:1;st.col=null;st.plus=0;st.dbl=false;st.wild=false;
-      for(let r=0;r<times;r++){let bonus=0;if(last&&(last.w||w||last.c===c||n===last.n+1)){run++;links++;bonus=Math.min(run,BCAP);}else run=0;dmg+=n+bonus;last={c,n,w};}}
+      for(let r=0;r<times;r++){let bonus=0;const bk=c===3,lbk=last&&last.c===3;
+        if(last&&bk&&lbk){brun++;run=0;links++;bonus=3*brun;}// 黒どうし：上限なし
+        else if(last&&!bk&&!lbk&&(last.w||w||last.c===c||n===last.n+1)){brun=0;run++;links++;bonus=Math.min(run,BCAP);}else{run=0;brun=0;}
+        dmg+=n+bonus;last={c,n,w};}}
     else if(t.k==='col')st.col=t.c;else if(t.k==='wild')st.wild=true;else if(t.k==='plus')st.plus++;else if(t.k==='dbl')st.dbl=true;else if(t.k==='jump')st.jump=true;
     else if(t.k==='rep'&&!rep.has(i)){rep.add(i);i=0;continue;}
     i++;}
@@ -255,7 +258,7 @@ function startPick(){clearLater();if(H.players.length<2&&!H.players.some(p=>p.cp
     const TH=[['red','blue','plus','rep','brk','bar','amp'],['green','plus','dbl','wall','brk','rest','jump']];
     ps.forEach((p,s)=>{H.R.hands[s]=TH[p.cpu?1:0].slice();H.R.rdy[s]=H.R.hands[s].map(()=>0);H.R.rev[s]=H.R.hands[s].map(()=>false);H.R.ready[s]=true;});}
   else ps.forEach((p,s)=>{if(p.cpu)cpuPick(s);});checkStart();}
-function cpuPick(s){const R=H.R,O=H.opt;const pref=['rep','fork','dup','twin','amp','wild','dbl','plus','red','blue','green','bar','brk','quick','rest','wall','more','pull','jump','rev'];
+function cpuPick(s){const R=H.R,O=H.opt;const pref=['rep','fork','dup','twin','amp','black','dbl','plus','red','blue','green','bar','brk','quick','rest','wall','more','pull','jump','rev'];
   const of=R.offer[s].map((k,i)=>({k,i})).sort((a,b)=>pref.indexOf(a.k)-pref.indexOf(b.k)+Math.random()*4-2);R.hands[s]=of.slice(0,O.pick).map(x=>x.k);R.rdy[s]=R.hands[s].map(()=>0);R.rev[s]=R.hands[s].map(()=>false);R.ready[s]=true;}
 function pickCards(s,idx){const R=H.R,O=H.opt;if(H.phase!=='pick'||R.ready[s]||!Array.isArray(idx))return;const u=[...new Set(idx.map(Number))].filter(i=>i>=0&&i<R.offer[s].length);
   if(u.length!==Math.min(O.pick,R.offer[s].length))return;R.hands[s]=u.map(i=>R.offer[s][i]);R.rdy[s]=R.hands[s].map(()=>0);R.rev[s]=R.hands[s].map(()=>false);R.ready[s]=true;checkStart();}
@@ -311,7 +314,7 @@ function cpuStep(){const R=H&&H.R;if(!R||H.phase!=='play')return;const s=R.turn,
     if(inc>=10){tryK('bar',hi=>useCard(s,hi));tryK('wall',hi=>useCard(s,hi));}
     if(opMax>=14){let bi=0;R.lanes[1-s].forEach((L,li)=>{if(runLane(L).dmg>runLane(R.lanes[1-s][bi]).dmg)bi=li;});tryK('brk',hi=>useCard(s,hi,bi));tryK('pull',hi=>useCard(s,hi,bi));}
     if(R.hp[s]<=O.hp-10)tryK('rest',hi=>useCard(s,hi));
-    if(!done&&Math.random()<.5){for(const k of ['wild','dbl','plus','red','blue','green']){tryK(k,hi=>useCard(s,hi,longest));}}
+    if(!done&&Math.random()<.5){for(const k of ['black','dbl','plus','red','blue','green']){tryK(k,hi=>useCard(s,hi,longest));}}
     if(done){go();return;}R.cpuNoCard=true;}
   // バースト：相殺できる・大きい・ラインがいっぱい・とどめ
   const inc=R.inc[s].reduce((a,x)=>a+x.d,0);let fired=false;
@@ -399,6 +402,8 @@ function showFx(f,g){if(f.t==='burst'){const el=document.createElement('div');el
 const cdLeft=(g,hi)=>g.rdy[hi]<=g.myt?null:g.rdy[hi]-g.myt-1;
 const cdText=(g,hi)=>{const n=cdLeft(g,hi);if(n==null)return '';if(n===0)return g.turn===g.me?'次の番から':'';return `あと ${n} 番休み`;};
 const canUse=(g,hi)=>g.turn===g.me&&V.phase==='play'&&EF[g.hand[hi]].c<=g.en&&g.rdy[hi]<=g.myt;
+// 色を変えるカードの次のパーツは、変わったあとの色で見せる
+function paint(list){let pc=null;return list.map(t=>{if(t.k==='col'){pc=t.c;return t;}if(t.k==='p'&&pc!=null){const u=Object.assign({},t,{c:pc});pc=null;return u;}return t;});}
 function tokHTML(t){if(t.k==='p')return `<span class="pt c${t.c} " role="img" aria-label="${COLN[t.c]}の${t.n}">${t.n}</span>`;
   return `<span class="pt ef ${t.k==='col'?'col'+t.c:''}" role="img" aria-label="${t.k==='col'?COLN[t.c]+'にする':TOKNM[t.k]}" title="${t.k==='col'?COLN[t.c]+'にする':TOKNM[t.k]}">${t.k==='col'?`<span style="color:var(--c${t.c})">●</span>`:TOKLAB[t.k]}</span>`;}
 // カードの絵：art/yatayata/<カードの名前>.png（横4：縦3）。描けたものから ART に足す
@@ -409,7 +414,7 @@ function cardHTML(k,opt){opt=opt||{};const E=EF[k];return `<button class="ec t-$
 function laneHTML(L,s,li,mine,g){const my=g.turn===g.me&&V.phase==='play';
   const placing=mine&&my&&LOC.mi!=null&&okLines(g.lanes[s],g.ul||[],V.opt.lmax).includes(li),selE=LOC.sel!=null&&g.hand?EF[g.hand[LOC.sel]]:null;
   const ownT=mine&&my&&(placing||(selE&&selE.tgt==='own')),oppT=!mine&&my&&selE&&selE.tgt==='opp';
-  const tk=(list,br)=>{const t=(ownT&&(br!=null||!L.fork));return `<div class="tk ${t||(oppT&&br==null)?'tg':''}" ${t?`data-act="lane" data-li="${li}" ${br!=null?`data-br="${br}"`:''} role="button" tabindex="0"`:oppT&&br==null?`data-act="olane" data-li="${li}" role="button" tabindex="0"`:''}>${list.map(tokHTML).join('')||(br!=null?'<span class="empty">枝 '+(br+1)+'</span>':'<span class="empty">'+(mine?'ここにつなぐ':'まだ空')+'</span>')}</div>`;};
+  const tk=(list,br)=>{const t=(ownT&&(br!=null||!L.fork));return `<div class="tk ${t||(oppT&&br==null)?'tg':''}" ${t?`data-act="lane" data-li="${li}" ${br!=null?`data-br="${br}"`:''} role="button" tabindex="0"`:oppT&&br==null?`data-act="olane" data-li="${li}" role="button" tabindex="0"`:''}>${paint(list).map(tokHTML).join('')||(br!=null?'<span class="empty">枝 '+(br+1)+'</span>':'<span class="empty">'+(mine?'ここにつなぐ':'まだ空')+'</span>')}</div>`;};
   const r=runLane(L);const body=L.fork?`<div class="br">${tk(L.a,null)}<div class="row" style="gap:3px;padding-left:14px"><span class="fork">┗</span>${tk(L.b[0],0)}</div><div class="row" style="gap:3px;padding-left:14px"><span class="fork">┗</span>${tk(L.b[1],1)}</div></div>`:tk(L.a,null);
   const canB=mine&&my&&g.bursts<(g.twin?2:1)&&L.a.length;
   const done=mine&&my&&(g.ul||[]).filter(x=>x===li).length>=PERLINE&&!okLines(g.lanes[s],g.ul||[],V.opt.lmax).includes(li);
@@ -474,7 +479,8 @@ function rulesHTML(){return `<details class="rules"><summary>ルール</summary>
   <li>自分の番：①場のパーツ（2人で共有）を3つ取って、自分のラインの最後につなぐ。<b>同じラインに置けるのは、1つの番に2つまで</b>（先攻の最初の番は2つ）②効果カードを、エネルギーの範囲で何枚でも使う ③フルバーストを1回まで（だれでもできる）。順番は自由。</li>
   <li>使ったカードは手札に残り、決まった番数（カードの下に「休み ○ 番」）だけ休んだら、また使える。「一回きり」のカードは使うとなくなる。</li>
   <li>エネルギーは自分の番ごとに 2、3、4、5（上限5）と増える。使い残しは持ち越さない。カードの左下の◆がコスト（1〜3）。</li>
-  <li>バーストはラインを左から順に実行し、数字の合計がダメージ。となりが<b>同じ色</b>か<b>数字が1上がる</b>と「つながり」で、続くほどボーナス（+1、+2、+3 まで。上限は設定で変えられる）。</li>
+  <li>バーストはラインを左から順に実行し、数字の合計がダメージ。となりが<b>同じ色</b>か<b>数字が1上がる</b>と「つながり」で、続くほどボーナス（+1、+2、+3 まで）。</li>
+  <li><b>黒</b>は「黒にする」でだけ作れる色。ほかの色とはつながらないが、黒どうしは数字に関係なくつながり、ボーナスが +3、+6、+9…と上限なしで伸びる。</li>
   <li>バーストのダメージは、<b>相手の次の番の終わりに届く</b>。相手はその番のあいだにバーストすれば相殺できる。余った分は送り返される。</li>
   <li>相手の体力を 0 にしたら勝ち。</li></ul></details>`;}
 function deckHTML(){return `<div class="modal" data-act="close"><div class="box" data-stop="1" role="dialog" aria-label="やたやたデッキ"><div class="row" style="justify-content:space-between"><h2 style="margin:0">やたやたデッキ（20種類×2枚）</h2><button class="btn small" data-act="close">閉じる</button></div>
