@@ -132,7 +132,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v9</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v10</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
@@ -147,7 +147,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
    ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chaincard-room-';
-const VER=9;
+const VER=10;
 const COLN=['赤','青','緑'];
 /* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
 // tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
@@ -169,7 +169,7 @@ const EF={
   amp:{nm:'増幅',c:2,cd:2,tgt:'none',d:'この番のバーストのダメージ +6'},
   quick:{nm:'速攻',c:3,once:1,tgt:'none',d:'この番のバーストは、すぐ届く（相殺されない）。ただしダメージは半分'},
   twin:{nm:'ダブルバースト',c:3,cd:3,tgt:'none',d:'この番は、バーストを2回できる'},
-  bar:{nm:'バリア',c:2,cd:2,tgt:'none',d:'次に届くダメージを半分にする'},
+  bar:{nm:'バリア',c:2,cd:4,tgt:'none',d:'次に届くダメージを半分にする'},
   wall:{nm:'かべ',c:2,cd:2,tgt:'none',d:'次に届くダメージを 5 減らす'},
   rest:{nm:'ひとやすみ',c:2,once:1,tgt:'none',d:'体力を 6 回復'},
 };
