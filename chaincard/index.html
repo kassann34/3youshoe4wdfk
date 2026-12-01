@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>チェーンカード</title>
+<meta name="description" content="パーツをつないでチェーンを作り、効果カードで組み替えてバーストする、ターン制の2人対戦カードゲーム">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* カード卓：深い緑のフェルトに、白いカード。パーツは赤●・青▲・緑■ */
+:root{--bg:#18302a;--bg2:#10221d;--line:#2f4e45;--ink:#f1f5f2;--muted:#a6bdb4;--panel:#1d3a33;
+  --c0:#ef5a4c;--c1:#3f8cf0;--c2:#3cbf6b;--cw:#b9a6f2;--gold:#f6c14b;--warn:#ff9b8a;--efx:#f3efe2;--card:#fbfaf5;--cink:#24302c;
+  --font:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;--tf:"Zen Maru Gothic","M PLUS Rounded 1c",sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font-family:var(--font);font-weight:500;line-height:1.55;min-height:100vh;background:radial-gradient(ellipse 90% 60% at 50% 40%,#21403a,var(--bg) 60%,var(--bg2)) fixed,var(--bg)}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:960px;margin:0 auto;padding:10px 10px 60px}
+header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.logo{display:flex;align-items:baseline;gap:10px;margin-right:auto;flex-wrap:wrap}
+.logo h1{margin:0;font-family:var(--tf);font-weight:900;font-size:26px}
+.logo small{color:var(--muted);font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 12px;font-size:13px}
+.chip b{letter-spacing:.12em}
+.card{background:rgba(18,38,33,.82);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:17px}
+.sub{color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stack>*+*{margin-top:12px}
+label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input[type=text],input[type=number]{width:100%;border:1.5px solid var(--line);background:#10241f;border-radius:10px;padding:9px 12px;font-size:16px}
+input:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.btn{border:1.5px solid var(--line);background:#24463e;border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer;min-height:44px}
+.btn:hover{border-color:var(--gold)}.btn.primary{background:var(--gold);color:#2b2205;border-color:var(--gold)}
+.btn.wide{width:100%}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.small{min-height:34px;padding:4px 12px;font-size:13px}
+.err{color:var(--warn);font-size:14px}
+.code{font-size:30px;font-weight:800;letter-spacing:.2em;color:var(--gold)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+details.rules summary{cursor:pointer;font-weight:800}details.rules ul{margin:8px 0 0;padding-left:20px;font-size:14px}
+/* パーツ */
+.pt{--s:34px;position:relative;width:var(--s);height:var(--s);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:calc(var(--s)*.5);color:#fff;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.3);border:0;padding:0}
+.pt.c0{background:var(--c0)}.pt.c1{background:var(--c1)}.pt.c2{background:var(--c2)}.pt.cw{background:linear-gradient(135deg,var(--c0),var(--c1) 50%,var(--c2))}
+.pt::after{position:absolute;right:2px;top:0;font-size:calc(var(--s)*.26);opacity:.75}
+.pt.c0::after{content:"●"}.pt.c1::after{content:"▲"}.pt.c2::after{content:"■"}
+.pt.ef{background:var(--efx);color:#2b2a40;font-size:calc(var(--s)*.4)}.pt.ef::after{content:none}
+.pt.ef.col0{box-shadow:inset 0 0 0 3px var(--c0)}.pt.ef.col1{box-shadow:inset 0 0 0 3px var(--c1)}.pt.ef.col2{box-shadow:inset 0 0 0 3px var(--c2)}
+.pt.lg{--s:48px}
+.mkt{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mkt .pt{cursor:default}.mkt .pt.can{cursor:pointer;outline:3px dashed var(--gold);outline-offset:2px}
+.mkt .pt.on{outline:3px solid #fff;outline-offset:2px;transform:translateY(-3px)}
+/* 盤 */
+.board{border:1px solid var(--line);border-radius:16px;padding:8px 10px;background:rgba(10,24,20,.5)}
+.board.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.who .nm{font-weight:800}
+.hp{flex:1;min-width:150px;display:flex;align-items:center;gap:8px}
+.hpbar{flex:1;height:12px;border-radius:999px;background:#0b1a16;border:1px solid var(--line);overflow:hidden}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#ef5a4c,#f6c14b 50%,#3cbf6b);transition:width .3s}
+.hpn{font-weight:900;font-size:20px;min-width:2.6em;text-align:right;font-variant-numeric:tabular-nums}
+.tag{font-size:12px;border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.g{color:#cfe0ff;border-color:#4a66b0}
+.inc{border:1.5px solid #ff7a5a;background:rgba(255,90,60,.14);border-radius:10px;padding:4px 10px;margin:6px 0;font-size:14px}
+.inc b{color:#ffb39c;font-size:18px}
+.lanes{display:grid;gap:6px;margin-top:6px}
+.lane{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;border:1px dashed var(--line);border-radius:12px;padding:5px 6px;min-height:48px}
+.lane .no{font-weight:900;color:var(--muted);width:18px;text-align:center}
+.lane .tk{display:flex;flex-wrap:wrap;gap:3px;align-items:center;min-height:36px;border-radius:9px;padding:2px}
+.lane .br{display:grid;gap:3px}
+.lane .tk.tg{cursor:pointer;outline:2px dashed var(--gold);outline-offset:1px;background:rgba(246,193,75,.08)}
+.opp .lane .tk.tg{outline-color:#ff8a8a;background:rgba(255,100,100,.1)}
+.lane .tk .empty{color:#6c867d;font-size:12px}
+.lane .fork{font-size:11px;color:var(--muted)}
+.burst{min-height:42px;min-width:96px;border-radius:12px;border:0;background:linear-gradient(180deg,#ff8a3c,#e3502a);color:#fff;font-weight:900;cursor:pointer;line-height:1.1;padding:4px 8px}
+.burst small{display:block;font-size:11px;font-weight:700;opacity:.92}
+.burst:disabled{background:#2a443d;color:#6f8a81;cursor:default}
+.dmg{font-weight:800;color:var(--muted);white-space:nowrap;font-size:13px}
+.opp .pt{--s:26px}
+/* 効果カード */
+.hand{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ec{position:relative;display:flex;flex-direction:column;justify-content:flex-start;width:112px;min-height:118px;border-radius:12px;border:0;background:var(--card);color:var(--cink);padding:0 0 6px;text-align:left;cursor:pointer;box-shadow:0 2px 0 #b9b6aa,0 6px 14px rgba(0,0,0,.3);overflow:hidden;flex:none}
+.ec .band{height:20px;padding:1px 8px;font-size:11px;font-weight:800;color:#fff}
+.ec.t-own .band{background:#4a5bd0}.ec.t-opp .band{background:#c8571f}.ec.t-none .band{background:#2b8a5a}
+.ec .nm{font-family:var(--tf);font-weight:900;font-size:15px;line-height:1.25;padding:4px 8px 0}
+.ec .d{font-size:11.5px;line-height:1.4;padding:3px 8px 0;color:#4a524e}
+.ec .n{position:absolute;right:6px;top:1px;font-size:11px;color:#fff;font-weight:800}
+.ec.sel{outline:3px solid var(--gold);outline-offset:2px;transform:translateY(-4px)}
+.ec.dim{opacity:.5;cursor:default}.ec.on{outline:3px solid var(--gold);outline-offset:2px;background:#fff6d8}
+.ec.mini{width:auto;min-height:0;padding:2px 8px;box-shadow:none;cursor:default}.ec.mini .band,.ec.mini .d{display:none}.ec.mini .nm{font-size:12.5px;padding:0}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.hint{font-size:13px;color:#ffe9a8;min-height:1.4em}
+.steps{display:flex;gap:6px;flex-wrap:wrap}.steps span{font-size:12px;border-radius:999px;padding:1px 9px;border:1px solid var(--line);color:var(--muted)}.steps span.done{background:#2a4a41;color:#cfe3da;text-decoration:line-through}
+.log{font-size:13px;color:var(--muted);max-height:130px;overflow:auto}
+.log div:first-child{color:var(--ink)}
+.modal{position:fixed;inset:0;background:rgba(5,12,10,.7);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+.modal .box{background:#1b3530;border:1px solid var(--line);border-radius:18px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:16px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-family:var(--tf);font-weight:900;font-size:60px;color:var(--gold);text-shadow:0 4px 0 #8a5a12,0 0 30px rgba(246,193,75,.6);pointer-events:none;z-index:15;animation:pop 1.2s ease-out forwards;text-align:center}
+.pop small{display:block;font-size:17px;color:#fff;text-shadow:none}
+@keyframes pop{0%{transform:translate(-50%,-30%) scale(.6);opacity:0}15%{transform:translate(-50%,-50%) scale(1.1);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-70%) scale(1);opacity:0}}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0d1d19;border:1px solid var(--gold);border-radius:999px;padding:8px 18px;font-size:14px;z-index:30}
+.dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin-top:8px}
+.dl div{border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px}
+@media (max-width:640px){.ec{width:31%;min-width:96px;min-height:108px}.ec .d{font-size:11px}.burst{min-width:76px}.pt{--s:30px}.logo h1{font-size:21px}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none;opacity:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v1</span></small></div><div class="row" id="topinfo"></div></header>
+  <main id="app"></main>
+</div>
+<div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* チェーンカード（ターン制）
+   ・自分のキャラのデッキ（20種類×2枚）から15枚が自分にだけ配られ、7枚を選んで手札にする。残りはこの試合では使わない
+   ・自分の番：場の共有パーツから取って自分のラインにつなぐ（ふつう2つ）→ 効果カードを1枚使える → フルバースト（だれでも1回）
+   ・ラインは左から順に実行。となりが同じ色か数字+1で「つながり」。続くほどボーナス +1,+2,+3…
+   ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
+   部屋主が山札・手札・CPU を持つ */
+const PREFIX='chaincard-room-';
+const VER=1;
+const COLN=['赤','青','緑'];
+/* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
+// tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
+const EF={
+  red:{nm:'赤にする',tok:{k:'col',c:0},tgt:'own',d:'次のパーツを赤にする'},
+  blue:{nm:'青にする',tok:{k:'col',c:1},tgt:'own',d:'次のパーツを青にする'},
+  green:{nm:'緑にする',tok:{k:'col',c:2},tgt:'own',d:'次のパーツを緑にする'},
+  wild:{nm:'虹にする',tok:{k:'wild'},tgt:'own',d:'次のパーツは、どの色ともつながる'},
+  plus:{nm:'ひとつ上げる',tok:{k:'plus'},tgt:'own',d:'次のパーツの数字 +1'},
+  dbl:{nm:'倍速',tok:{k:'dbl'},tgt:'own',d:'次のパーツを2回数える'},
+  jump:{nm:'ジャンプ',tok:{k:'jump'},tgt:'own',d:'次の1つを飛ばす'},
+  rev:{nm:'逆再生',tok:{k:'rev'},tgt:'own',d:'ここから後ろを、右から左に実行する'},
+  rep:{nm:'リピート',tok:{k:'rep'},tgt:'own',d:'ここまで来たら最初からもう一周（2回目は素通り）'},
+  dup:{nm:'複製',tok:{k:'dup'},tgt:'own',d:'バーストのとき、ここから後ろを写して次のラインに残す'},
+  fork:{nm:'分岐',tok:{k:'fork'},tgt:'own',d:'ここからラインが2本の枝に。バーストで両方を実行（根元は2回）'},
+  brk:{nm:'崩す',tgt:'opp',d:'相手のラインの最後を1つ外す'},
+  pull:{nm:'引き寄せ',tgt:'opp',d:'相手のラインの最後のパーツを、自分のライン1の最後へ'},
+  more:{nm:'もうひとつ',tgt:'none',d:'この番、場からパーツをもう1つ取れる'},
+  amp:{nm:'増幅',tgt:'none',d:'この番のバーストのダメージ +6'},
+  quick:{nm:'速攻',tgt:'none',d:'この番のバーストは、相手の番を待たずにすぐ届く（相殺されない）'},
+  twin:{nm:'ダブルバースト',tgt:'none',d:'この番は、バーストを2回できる'},
+  bar:{nm:'バリア',tgt:'none',d:'次に届くダメージを半分にする'},
+  wall:{nm:'かべ',tgt:'none',d:'次に届くダメージを 5 減らす'},
+  rest:{nm:'ひとやすみ',tgt:'none',d:'体力を 6 回復'},
+};
+const EKEYS=Object.keys(EF);
+const TLAB={own:'ラインに挟む',opp:'相手に',none:'すぐ効く'};
+const TOKLAB={col:'●',wild:'◆',plus:'+1',dbl:'×2',jump:'↷',rev:'⇆',rep:'⟲',dup:'⧉',fork:'⑂'};
+const TOKNM={col:'色',wild:'虹',plus:'+1',dbl:'倍速',jump:'ジャンプ',rev:'逆再生',rep:'リピート',dup:'複製',fork:'分岐'};
+const DEF_OPT={hp:40,lanes:2,mkt:4,take:2,offer:15,pick:7,lmax:14};
+/* ---------- ラインの実行（部屋主と画面で共通） ---------- */
+function runPath(list){let i=0,steps=0,dmg=0,links=0,run=0,last=null,dir=1;const rep=new Set(),st={col:null,wild:false,plus:0,dbl:false,jump:false};
+  // 逆再生：その位置から後ろを反転した列を、あらかじめ作っておく
+  const rv=list.findIndex(t=>t.k==='rev');if(rv>=0)list=list.slice(0,rv+1).concat(list.slice(rv+1).reverse());
+  while(i<list.length&&steps<400){steps++;const t=list[i];
+    if(st.jump){st.jump=false;i++;continue;}
+    if(t.k==='p'){const w=st.wild||t.c<0,c=st.col!=null?st.col:t.c,n=t.n+st.plus,times=st.dbl?2:1;st.col=null;st.plus=0;st.dbl=false;st.wild=false;
+      for(let r=0;r<times;r++){let bonus=0;if(last&&(last.w||w||last.c===c||n===last.n+1)){run++;links++;bonus=run;}else run=0;dmg+=n+bonus;last={c,n,w};}}
+    else if(t.k==='col')st.col=t.c;else if(t.k==='wild')st.wild=true;else if(t.k==='plus')st.plus++;else if(t.k==='dbl')st.dbl=true;else if(t.k==='jump')st.jump=true;
+    else if(t.k==='rep'&&!rep.has(i)){rep.add(i);i=0;continue;}
+    i++;}
+  return {dmg,links};}
+function runLane(L){const paths=L.fork?[L.a.concat(L.b[0]),L.a.concat(L.b[1])]:[L.a];let dmg=0,links=0;paths.forEach(p=>{const r=runPath(p);dmg+=r.dmg;links+=r.links;});
+  let copy=[];(L.fork?[L.a,L.b[0],L.b[1]]:[L.a]).forEach(l=>{const j=l.map(t=>t.k).lastIndexOf('dup');if(j>=0)copy=l.slice(j+1).filter(t=>t.k!=='fork'&&t.k!=='dup');});
+  return {dmg,links,copy:copy.map(t=>Object.assign({},t))};}
+const laneLen=L=>L.a.length+(L.fork?Math.max(L.b[0].length,L.b[1].length):0);
+const newLane=()=>({a:[],fork:false,b:[[],[]]});
+const tgtList=(L,br)=>L.fork?L.b[br===1?1:br===0?0:(L.b[0].length<=L.b[1].length?0:1)]:L.a;
+function popLast(L){let from=L.fork?(L.b[1].length?L.b[1]:L.b[0].length?L.b[0]:null):null;if(!from)from=L.a;if(!from.length)return null;const t=from.pop();
+  if(t.k==='fork'){L.fork=false;L.a=L.a.concat(L.b[0],L.b[1]);L.b=[[],[]];}return t;}
+function lastPart(L){const lists=L.fork?[L.b[1],L.b[0],L.a]:[L.a];for(const l of lists)for(let i=l.length-1;i>=0;i--)if(l[i].k==='p')return {l,i};return null;}
+/* ---------- 共通 ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean=(s,n)=>String(s==null?'':s).replace(/\s+/g,' ').trim().slice(0,n);
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+let TOK=null;try{TOK=sessionStorage.getItem('cc-tok');}catch(e){}
+if(!TOK){TOK='t'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{sessionStorage.setItem('cc-tok',TOK);}catch(e){}}
+let NAME=store.get('cc-name')||'';
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const NET={role:null,peer:null,conn:null,conns:[],code:null,status:'',solo:false};
+let H=null,V=null,MYID=null,LASTKEY='';
+/* ---------- 部屋主 ---------- */
+function hostInit(){H={phase:'lobby',players:[],hostId:null,R:null,nid:1,opt:Object.assign({},DEF_OPT)};}
+function addPlayer(tok,name,cpu){const id='p'+(H.nid++);H.players.push({id,tok,name:clean(name,12)||(cpu?'CPU':'ななし'),online:true,cpu:!!cpu});return id;}
+const seatOf=pid=>H.R?H.R.pids.indexOf(pid):-1;
+const rpart=()=>{const r=Math.random();return {k:'p',c:Math.floor(Math.random()*3),n:r<.4?1:r<.78?2:3};};
+function log(t){const R=H.R;R.log.unshift(t);if(R.log.length>40)R.log.pop();}
+let TMR=[];function later(ms,f){TMR.push(setTimeout(()=>{if(H)f();},ms));}function clearLater(){TMR.forEach(clearTimeout);TMR=[];}
+function startPick(){clearLater();if(H.players.length<2&&!H.players.some(p=>p.cpu))addPlayer(null,'CPU',true);
+  const ps=H.players.slice(0,2),O=H.opt;shuffle(ps);
+  const deal=()=>{const deck=[];EKEYS.forEach(k=>{deck.push(k,k);});return shuffle(deck).slice(0,O.offer);};
+  H.R={gid:Math.random().toString(36).slice(2,8),pids:ps.map(p=>p.id),names:ps.map(p=>p.name),hp:[O.hp,O.hp],lanes:ps.map(()=>Array.from({length:O.lanes},newLane)),
+    offer:ps.map(deal),hands:[null,null],ready:[false,false],used:[[],[]],mkt:Array.from({length:O.mkt},rpart),
+    turn:0,tn:1,took:0,taken:0,card:0,bursts:0,amp:0,quick:false,twin:false,more:0,inc:[[],[]],guard:[{half:false,minus:0},{half:false,minus:0}],log:[],win:-1,fx:[],fxid:1};
+  H.phase='pick';ps.forEach((p,s)=>{if(p.cpu)cpuPick(s);});checkStart();}
+function cpuPick(s){const R=H.R,O=H.opt;const pref=['rep','fork','dup','twin','amp','wild','dbl','plus','red','blue','green','bar','brk','quick','rest','wall','more','pull','jump','rev'];
+  const of=R.offer[s].map((k,i)=>({k,i})).sort((a,b)=>pref.indexOf(a.k)-pref.indexOf(b.k)+Math.random()*4-2);R.hands[s]=of.slice(0,O.pick).map(x=>x.k);R.ready[s]=true;}
+function pickCards(s,idx){const R=H.R,O=H.opt;if(H.phase!=='pick'||R.ready[s]||!Array.isArray(idx))return;const u=[...new Set(idx.map(Number))].filter(i=>i>=0&&i<R.offer[s].length);
+  if(u.length!==Math.min(O.pick,R.offer[s].length))return;R.hands[s]=u.map(i=>R.offer[s][i]);R.ready[s]=true;checkStart();}
+function checkStart(){const R=H.R;if(!R.ready.every(Boolean))return;H.phase='play';log(`${R.names[0]}の先攻（最初の番はパーツ1つ）`);beginTurn();}
+function beginTurn(){const R=H.R;R.took=0;R.card=0;R.bursts=0;R.amp=0;R.quick=false;R.twin=false;R.more=0;R.taken=R.tn===1?Math.max(1,H.opt.take-1):H.opt.take;later(500,cpuStep);}
+function endTurn(){const R=H.R;if(H.phase!=='play')return;const s=R.turn;
+  // この番の終わりに、自分に向かっていたダメージが届く
+  landFor(s);if(H.phase!=='play')return;
+  R.turn=1-s;R.tn++;beginTurn();}
+function landFor(s){const R=H.R;const due=R.inc[s].filter(x=>x.at<=R.tn);if(!due.length)return;R.inc[s]=R.inc[s].filter(x=>x.at>R.tn);
+  let d=due.reduce((a,x)=>a+x.d,0);const g=R.guard[s];if(g.minus){d=Math.max(0,d-g.minus);}if(g.half)d=Math.ceil(d/2);const note=(g.minus?`かべ −${g.minus}`:'')+(g.half?'バリアで半分':'');R.guard[s]={half:false,minus:0};
+  hit(s,d,note);}
+function hit(s,d,note){const R=H.R;R.hp[s]=Math.max(0,R.hp[s]-d);fx({t:'hit',o:s,d});log(`${R.names[s]}に ${d} ダメージ${note?'（'+note+'）':''}`);
+  if(R.hp[s]<=0&&R.win<0){R.win=1-s;H.phase='over';clearLater();log(`${R.names[1-s]}の勝ち！`);}}
+function fx(o){const R=H.R;o.id=R.fxid++;R.fx.push(o);if(R.fx.length>8)R.fx.shift();}
+const myTurn=s=>H.phase==='play'&&H.R.turn===s;
+function take(s,mi,li,br){const R=H.R;if(!myTurn(s)||R.took>=R.taken+R.more)return false;const p=R.mkt[mi];const L=R.lanes[s][li];if(!p||!L||laneLen(L)>=H.opt.lmax)return false;
+  tgtList(L,br).push(p);R.mkt[mi]=rpart();R.took++;return true;}
+function useCard(s,hi,li,br,li2){const R=H.R;if(!myTurn(s)||R.card>=1)return false;const k=R.hands[s][hi];if(!k)return false;const E=EF[k],o=1-s;
+  if(E.tgt==='own'){const L=R.lanes[s][li];if(!L||laneLen(L)>=H.opt.lmax)return false;
+    if(k==='fork'){if(L.fork||!L.a.length)return false;L.a.push({k:'fork'});L.fork=true;}else tgtList(L,br).push(Object.assign({},E.tok));
+    log(`${R.names[s]}：「${E.nm}」をライン${li+1}に`);}
+  else if(E.tgt==='opp'){const L=R.lanes[o][li];if(!L)return false;
+    if(k==='brk'){const t=popLast(L);if(!t)return false;log(`${R.names[s]}：「崩す」で${R.names[o]}のライン${li+1}の最後を外した`);}
+    else if(k==='pull'){const lp=lastPart(L);const M=R.lanes[s][0];if(!lp||laneLen(M)>=H.opt.lmax)return false;const t=lp.l.splice(lp.i,1)[0];tgtList(M,null).push(t);log(`${R.names[s]}：「引き寄せ」で${R.names[o]}のライン${li+1}のパーツを取った`);}
+    fx({t:'opp',s,o,li});}
+  else{if(k==='more')R.more++;else if(k==='amp')R.amp+=6;else if(k==='quick')R.quick=true;else if(k==='twin')R.twin=true;
+    else if(k==='bar')R.guard[s].half=true;else if(k==='wall')R.guard[s].minus+=5;else if(k==='rest'){R.hp[s]=Math.min(H.opt.hp,R.hp[s]+6);}
+    log(`${R.names[s]}：「${E.nm}」`);}
+  R.hands[s].splice(hi,1);R.used[s].push(k);R.card++;fx({t:'card',s,k});return true;}
+function burst(s,li){const R=H.R;if(!myTurn(s)||R.bursts>=(R.twin?2:1))return false;const L=R.lanes[s][li];if(!L||!L.a.length)return false;const o=1-s;
+  const r=runLane(L);const amp=R.amp,total=r.dmg+amp;let d=total;R.amp=0;let off=0;R.lanes[s][li]=newLane();if(r.copy.length)R.lanes[s][li].a=r.copy;R.bursts++;
+  if(R.quick){fx({t:'burst',s,d,off:0,links:r.links});log(`${R.names[s]}の速攻バースト！ ${d}（つながり ${r.links}${amp?'・増幅 +'+amp:''}）`);hit(o,d,'速攻');return true;}
+  while(d>0&&R.inc[s].length){const x=R.inc[s][0],m=Math.min(d,x.d);x.d-=m;d-=m;off+=m;if(x.d<=0)R.inc[s].shift();}
+  if(d>0)R.inc[o].push({d,at:R.tn+1});
+  fx({t:'burst',s,d:total,off,send:d,links:r.links});log(`${R.names[s]}のフルバースト！ ${total}（つながり ${r.links}${amp?'・増幅 +'+amp:''}）${off?`・相殺 ${off}`:''}${d?`・${d} を送った（${R.names[o]}の番の終わりに届く）`:''}`);return true;}
+/* ---------- CPU ---------- */
+const clone=o=>JSON.parse(JSON.stringify(o));
+function bestPlace(lanes,p,lmax){let bi=-1,bv=-1e9,bb=null;lanes.forEach((L,li)=>{if(laneLen(L)>=lmax)return;const brs=L.fork?[0,1]:[null];brs.forEach(br=>{const X=clone(L);tgtList(X,br).push(p);const v=runLane(X).dmg-runLane(L).dmg-laneLen(L)*.15;if(v>bv){bv=v;bi=li;bb=br;}});});return {li:bi,br:bb,v:bv};}
+function cpuStep(){const R=H&&H.R;if(!R||H.phase!=='play')return;const s=R.turn,P=H.players.find(p=>p.id===R.pids[s]);if(!P||!P.cpu)return;const O=H.opt,lanes=R.lanes[s];
+  const go=()=>{push();later(650,cpuStep);};
+  // パーツを取る
+  if(R.took<R.taken+R.more){let best=null;R.mkt.forEach((p,mi)=>{const b=bestPlace(lanes,p,O.lmax);if(b.li>=0&&(!best||b.v>best.v))best=Object.assign({mi},b);});
+    if(best&&take(s,best.mi,best.li,best.br)){go();return;}R.took=R.taken+R.more;}
+  // 効果カード
+  if(R.card<1&&R.hands[s].length){const inc=R.inc[s].reduce((a,x)=>a+x.d,0),opMax=Math.max(0,...R.lanes[1-s].map(L=>runLane(L).dmg));let done=false;
+    const tryK=(k,f)=>{if(done)return;const hi=R.hands[s].indexOf(k);if(hi>=0&&f(hi))done=true;};
+    const longest=lanes.reduce((b,L,li)=>runLane(L).dmg>runLane(lanes[b]).dmg?li:b,0),best=runLane(lanes[longest]).dmg;
+    if(best>=14){tryK('twin',hi=>lanes.filter(L=>L.a.length).length>=2&&useCard(s,hi));tryK('amp',hi=>useCard(s,hi));}
+    if(lanes[longest].a.filter(t=>t.k==='p').length>=4){tryK('rep',hi=>useCard(s,hi,longest));tryK('fork',hi=>useCard(s,hi,longest));tryK('dup',hi=>useCard(s,hi,longest));}
+    if(inc>=10){tryK('bar',hi=>useCard(s,hi));tryK('wall',hi=>useCard(s,hi));}
+    if(opMax>=14){let bi=0;R.lanes[1-s].forEach((L,li)=>{if(runLane(L).dmg>runLane(R.lanes[1-s][bi]).dmg)bi=li;});tryK('brk',hi=>useCard(s,hi,bi));tryK('pull',hi=>useCard(s,hi,bi));}
+    if(R.hp[s]<=O.hp-10)tryK('rest',hi=>useCard(s,hi));
+    if(!done&&Math.random()<.5){for(const k of ['wild','dbl','plus','red','blue','green']){tryK(k,hi=>useCard(s,hi,longest));}}
+    if(done){go();return;}}
+  // バースト：相殺できる・大きい・ラインがいっぱい・とどめ
+  const inc=R.inc[s].reduce((a,x)=>a+x.d,0);let fired=false;
+  while(R.bursts<(R.twin?2:1)){let bi=-1,bd=0;lanes.forEach((L,li)=>{const d=runLane(L).dmg;if(d>bd){bd=d;bi=li;}});if(bi<0)break;
+    const full=laneLen(lanes[bi])>=O.lmax-2,lethal=bd+R.amp>=R.hp[1-s]&&R.quick;if(inc>0||bd>=16||full||lethal||R.twin||R.amp){burst(s,bi);fired=true;}else break;if(H.phase!=='play')break;}
+  if(H.phase!=='play'){push();return;}
+  endTurn();push();}
+/* ---------- 受け付け ---------- */
+function pubFor(pid){const base={ver:VER,phase:H.phase,players:H.players.map(p=>({id:p.id,name:p.name,online:p.online,cpu:p.cpu})),host:H.hostId,opt:H.opt};
+  const R=H.R;if(R&&H.phase!=='lobby'){const me=R.pids.indexOf(pid);
+    base.g={gid:R.gid,pids:R.pids,names:R.names,hp:R.hp,lanes:R.lanes,mkt:R.mkt,turn:R.turn,tn:R.tn,took:R.took,taken:R.taken,more:R.more,card:R.card,bursts:R.bursts,amp:R.amp,quick:R.quick,twin:R.twin,
+      inc:R.inc,guard:R.guard,log:R.log.slice(0,14),win:R.win,me,fx:R.fx,ready:R.ready,used:R.used,nhand:R.hands.map(h=>h?h.length:0),
+      offer:me>=0&&H.phase==='pick'?R.offer[me]:null,hand:me>=0?R.hands[me]:null};}
+  return base;}
+function push(){if(!H)return;NET.conns.forEach(c=>sendTo(c,{t:'view',v:pubFor(c._pid),you:c._pid||null}));setView(pubFor(H.hostId),H.hostId);}
+function act(pid,m){if(!H||!m)return;const isHost=pid===H.hostId,s=H.R?seatOf(pid):-1;
+  switch(m.t){
+    case 'opt':{if(!isHost||H.phase!=='lobby')return;const k=m.k,v=Math.round(+m.v),lim={hp:[10,200],lanes:[1,4],mkt:[2,8],take:[1,4],offer:[3,40],pick:[1,20],lmax:[4,30]}[k];if(!lim||!(v>=lim[0]&&v<=lim[1]))return;H.opt[k]=v;if(H.opt.pick>H.opt.offer)H.opt.pick=H.opt.offer;break;}
+    case 'start':if(isHost&&H.phase==='lobby')startPick();break;
+    case 'pick':if(s>=0)pickCards(s,m.idx);break;
+    case 'take':if(s>=0)take(s,+m.mi,+m.li,m.br==null?null:+m.br);break;
+    case 'card':if(s>=0)useCard(s,+m.hi,m.li==null?null:+m.li,m.br==null?null:+m.br);break;
+    case 'burst':if(s>=0)burst(s,+m.li);break;
+    case 'end':if(s>=0&&myTurn(s))endTurn();break;
+    case 'again':if(isHost&&H.phase==='over')startPick();break;
+    case 'lobby':if(isHost&&H.phase==='over'){clearLater();H.phase='lobby';H.R=null;H.players=H.players.filter(p=>p.online&&!p.cpu);}break;
+    default:return;}
+  push();}
+function sendTo(c,m){if(c&&c.open){try{c.send(m);}catch(e){}}}
+function hostWire(c){
+  c.on('data',m=>{if(!m||typeof m!=='object')return;
+    if(m.t==='hello'){if(m.ver!==VER){sendTo(c,{t:'reload',ver:VER});setTimeout(()=>{try{c.close();}catch(e){}},400);return;}
+      if(!NET.conns.includes(c))NET.conns.push(c);c._tok=typeof m.tok==='string'?m.tok.slice(0,40):null;c._name=clean(m.name,12);
+      let P=c._tok?H.players.find(p=>p.tok===c._tok&&p.id!==H.hostId):null;
+      if(P){c._pid=P.id;P.online=true;if(P.cpu&&P.wasHuman){P.cpu=false;}if(c._name)P.name=c._name;}
+      else if(H.phase==='lobby'&&H.players.filter(p=>!p.cpu).length<2){H.players=H.players.filter(p=>!p.cpu);c._pid=addPlayer(c._tok,c._name);}
+      else c._pid=null;push();return;}
+    if(c._pid)act(c._pid,m);});
+  c.on('close',()=>{NET.conns=NET.conns.filter(o=>o!==c);
+    if(c._pid&&!NET.conns.some(o=>o._pid===c._pid)){const P=H.players.find(p=>p.id===c._pid);if(P){P.online=false;if(H.phase==='lobby')H.players=H.players.filter(p=>p!==P);else if(H.phase!=='over'){P.cpu=true;P.wasHuman=true;later(500,cpuStep);}}}
+    push();});
+  c.on('error',()=>{});}
+/* ---------- 通信 ---------- */
+function resetNet(){try{if(NET.conn)NET.conn.close();}catch(e){}NET.conns.forEach(c=>{try{c.close();}catch(e){}});try{if(NET.peer)NET.peer.destroy();}catch(e){}
+  Object.assign(NET,{role:null,peer:null,conn:null,conns:[],code:null,status:'',solo:false});clearLater();H=null;V=null;MYID=null;LOC.sel=null;LOC.mi=null;LOC.picks=[];}
+function noPeer(){if(typeof Peer==='undefined'){NET.status='通信の仕組みを読み込めませんでした。インターネット接続を確かめて、ページを開き直してください';render();return true;}return false;}
+function soloRoom(){resetNet();NET.role='host';NET.solo=true;hostInit();H.hostId=addPlayer(TOK,NAME);addPlayer(null,'CPU',true);push();}
+function createRoom(tries){tries=tries||0;if(noPeer())return;resetNet();
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const code=Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('');
+  const peer=new Peer(PREFIX+code);NET.peer=peer;NET.role='host';NET.code=code;NET.status='部屋を準備しています…';hostInit();H.hostId=addPlayer(TOK,NAME);
+  peer.on('open',()=>{NET.status='';setRoomURL(code);push();});peer.on('connection',c=>hostWire(c));
+  peer.on('error',e=>{if(e&&e.type==='unavailable-id'&&tries<5){createRoom(tries+1);return;}
+    if(NET.role==='host'&&NET.peer===peer&&V){NET.status='通信でエラーが起きました（'+((e&&e.type)||'error')+'）';render();return;}
+    resetNet();NET.status='部屋を作れませんでした（'+((e&&e.type)||'error')+'）。少し待ってからもう一度試してください';render();});
+  push();}
+function joinRoom(code){code=clean(code,8).toUpperCase();if(!/^[A-Z0-9]{4,8}$/.test(code)){NET.status='部屋のコード（4文字）を入れてください';render();return;}
+  if(noPeer())return;resetNet();const peer=new Peer();NET.peer=peer;NET.role='guest';NET.code=code;NET.status='接続しています…';
+  peer.on('open',()=>{const c=peer.connect(PREFIX+code,{reliable:true});NET.conn=c;
+    c.on('open',()=>{c.send({t:'hello',tok:TOK,name:NAME,ver:VER});});
+    c.on('data',m=>{if(!m)return;
+      if(m.t==='reload'){NET.conn=null;V=null;NET.status=+m.ver>VER?'このページは古い版です。再読み込みしてから入り直してください':'部屋主のページが古い版です。部屋主に再読み込みしてから部屋を作り直してもらってください';render();return;}
+      if(m.t==='view'&&m.v){NET.status='';NET.lost=false;setRoomURL(code);try{sessionStorage.setItem('cc-joined',code);}catch(e){}setView(m.v,m.you||null);}});
+    c.on('close',()=>{if(NET.conn===c){NET.status='部屋との接続が切れました。もう一度参加すると続きから遊べます';NET.lost=true;render();}});c.on('error',()=>{});});
+  peer.on('error',e=>{if(NET.peer!==peer)return;NET.status=e&&e.type==='peer-unavailable'?'その部屋が見つかりませんでした。コードを確かめてください':'つながりませんでした（'+((e&&e.type)||'error')+'）';if(!V)NET.role=null;render();});
+  render();}
+function send(m){if(NET.role==='host')act(H.hostId,m);else if(NET.conn&&NET.conn.open)sendTo(NET.conn,m);}
+function leave(){resetNet();setRoomURL(null);try{sessionStorage.removeItem('cc-joined');}catch(e){}render();}
+function setRoomURL(code){try{const u=new URL(location.href);if(code)u.searchParams.set('room',code);else u.searchParams.delete('room');history.replaceState(null,'',u);}catch(e){}}
+const roomLink=()=>{try{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('room',NET.code);return u.toString();}catch(e){return '';}};
+const amHost=()=>NET.role==='host';
+/* ---------- 画面 ---------- */
+const LOC={mi:null,sel:null,picks:[],deck:false};
+let SEENFX=0,SEENGID=null;
+function setView(v,you){V=v;MYID=you;const g=v.g;
+  if(g&&g.gid!==SEENGID){SEENGID=g.gid;SEENFX=g.fx.reduce((a,f)=>Math.max(a,f.id),0);LOC.picks=[];}
+  else if(g&&g.fx){g.fx.forEach(f=>{if(f.id>SEENFX){showFx(f,g);SEENFX=f.id;}});}
+  if(!g||g.turn!==g.me||v.phase!=='play'){LOC.mi=null;LOC.sel=null;}
+  if(g&&LOC.sel!=null&&(!g.hand||!g.hand[LOC.sel]||g.card>=1))LOC.sel=null;
+  render();}
+function showFx(f,g){if(f.t==='burst'){const el=document.createElement('div');el.className='pop';el.innerHTML=`${f.d}<small>${esc(g.names[f.s])}のバースト${f.links?'・つながり '+f.links:''}${f.off?'・相殺 '+f.off:''}</small>`;$('#popv').append(el);setTimeout(()=>el.remove(),1300);}
+  else if(f.t==='hit'&&f.d>0)toast(`${g.names[f.o]}に ${f.d} ダメージ`);else if(f.t==='card'&&f.s!==g.me)toast(`相手の「${EF[f.k].nm}」`);}
+function tokHTML(t){if(t.k==='p')return `<span class="pt c${t.c} " role="img" aria-label="${COLN[t.c]}の${t.n}">${t.n}</span>`;
+  return `<span class="pt ef ${t.k==='col'?'col'+t.c:''}" role="img" aria-label="${t.k==='col'?COLN[t.c]+'にする':TOKNM[t.k]}" title="${t.k==='col'?COLN[t.c]+'にする':TOKNM[t.k]}">${t.k==='col'?`<span style="color:var(--c${t.c})">●</span>`:TOKLAB[t.k]}</span>`;}
+function cardHTML(k,opt){opt=opt||{};const E=EF[k];return `<button class="ec t-${E.tgt} ${opt.cls||''}" ${opt.attr||''} aria-label="${E.nm}：${E.d}"><div class="band">${TLAB[E.tgt]}</div>${opt.n?`<span class="n">${opt.n}</span>`:''}<div class="nm">${E.nm}</div><div class="d">${E.d}</div></button>`;}
+function laneHTML(L,s,li,mine,g){const my=g.turn===g.me&&V.phase==='play';
+  const placing=mine&&my&&LOC.mi!=null,selE=LOC.sel!=null&&g.hand?EF[g.hand[LOC.sel]]:null;
+  const ownT=mine&&my&&(placing||(selE&&selE.tgt==='own')),oppT=!mine&&my&&selE&&selE.tgt==='opp';
+  const tk=(list,br)=>{const t=(ownT&&(br!=null||!L.fork));return `<div class="tk ${t||(oppT&&br==null)?'tg':''}" ${t?`data-act="lane" data-li="${li}" ${br!=null?`data-br="${br}"`:''} role="button" tabindex="0"`:oppT&&br==null?`data-act="olane" data-li="${li}" role="button" tabindex="0"`:''}>${list.map(tokHTML).join('')||(br!=null?'<span class="empty">枝 '+(br+1)+'</span>':'<span class="empty">'+(mine?'ここにつなぐ':'まだ空')+'</span>')}</div>`;};
+  const r=runLane(L);const body=L.fork?`<div class="br">${tk(L.a,null)}<div class="row" style="gap:3px;padding-left:14px"><span class="fork">┗</span>${tk(L.b[0],0)}</div><div class="row" style="gap:3px;padding-left:14px"><span class="fork">┗</span>${tk(L.b[1],1)}</div></div>`:tk(L.a,null);
+  const canB=mine&&my&&g.bursts<(g.twin?2:1)&&L.a.length;
+  return `<div class="lane"><span class="no">${li+1}</span>${body}${mine?`<button class="burst" data-act="burst" data-li="${li}" ${canB?'':'disabled'}>バースト<small>${r.dmg+(g.amp||0)}${g.inc[s].length?' 相殺':''}</small></button>`:`<span class="dmg">${r.dmg}</span>`}</div>`;}
+function boardHTML(g,s,mine){const inc=g.inc[s].reduce((a,x)=>a+x.d,0),gd=g.guard[s];
+  const hand=mine?`<div class="hand">${(g.hand||[]).map((k,hi)=>cardHTML(k,{cls:(LOC.sel===hi?'sel':'')+(g.turn===g.me&&g.card<1&&V.phase==='play'?'':' dim'),attr:`data-act="hand" data-hi="${hi}"`})).join('')||'<span class="sub">効果カードはもうありません</span>'}</div>`
+    :`<div class="row" style="margin-top:6px;gap:4px"><span class="sub">手札 ${g.nhand[s]} 枚${g.used[s].length?'・使ったもの：':''}</span>${g.used[s].map(k=>cardHTML(k,{cls:'mini'})).join('')}</div>`;
+  return `<section class="board ${mine?'me':'opp'} ${g.turn===s&&V.phase==='play'?'turn':''}"><div class="who"><span class="nm">${esc(g.names[s])}${mine?'（あなた）':''}</span>
+    <div class="hp"><div class="hpbar"><i style="width:${g.hp[s]/V.opt.hp*100}%"></i></div><span class="hpn">${g.hp[s]}</span></div>${gd.half?'<span class="tag g">バリア</span>':''}${gd.minus?`<span class="tag g">かべ −${gd.minus}</span>`:''}</div>
+    ${inc?`<div class="inc" role="status"><b>⚠ ${inc}</b> ダメージが向かってきている <span class="sub">${esc(g.names[s])}の番の終わりに届く${mine?'・この番のバーストで相殺できる':''}</span></div>`:''}
+    <div class="lanes">${g.lanes[s].map((L,li)=>laneHTML(L,s,li,mine,g)).join('')}</div>${hand}</section>`;}
+function hint(g){if(V.phase!=='play')return '';if(g.me<0)return '観戦中';if(g.turn!==g.me)return `${esc(g.names[g.turn])}の番です`;
+  if(LOC.mi!=null)return 'つなぐラインを押してください';
+  if(LOC.sel!=null){const E=EF[g.hand[LOC.sel]];return E.tgt==='opp'?'相手のラインを選んでください':E.tgt==='own'?`「${E.nm}」を挟むラインを選んでください`:'';}
+  const left=g.taken+g.more-g.took;return left>0?`場のパーツを押して、つなぐラインを選んでください（あと ${left} つ）`:'効果カードを使うか、バーストするか、ターン終了';}
+function vPlay(){const g=V.g,me=g.me>=0?g.me:0,my=g.turn===g.me&&V.phase==='play';const left=g.taken+g.more-g.took;
+  const mkt=g.mkt.map((p,mi)=>`<button class="pt lg c${p.c} ${my&&left>0?'can':''} ${LOC.mi===mi?'on':''}" ${my&&left>0?`data-act="mkt" data-mi="${mi}"`:''} aria-label="場のパーツ ${COLN[p.c]}の${p.n}">${p.n}</button>`).join('');
+  const steps=my?`<div class="steps"><span class="${left<=0?'done':''}">パーツ ${g.took}/${g.taken+g.more}</span><span class="${g.card>=1?'done':''}">カード ${g.card}/1</span><span class="${g.bursts>=(g.twin?2:1)?'done':''}">バースト ${g.bursts}/${g.twin?2:1}</span>${g.amp?`<span>増幅 +${g.amp}</span>`:''}${g.quick?'<span>速攻</span>':''}</div>`:'';
+  return `${boardHTML(g,1-me,false)}
+    <div class="card" style="margin:10px 0;padding:10px"><div class="row" style="justify-content:space-between"><b>場のパーツ</b><span class="sub">2人で共有。取ったら補充される</span></div><div class="mkt" style="margin-top:8px">${mkt}</div></div>
+    <div class="bar"><span class="hint">${hint(g)}</span><span style="margin-left:auto"></span>${steps}${LOC.mi!=null||LOC.sel!=null?'<button class="btn small" data-act="unsel">やめる</button>':''}${my?'<button class="btn small" data-act="end">ターン終了</button>':''}</div>
+    ${boardHTML(g,me,g.me>=0)}
+    <div class="card" style="margin-top:10px;padding:10px"><div class="row" style="justify-content:space-between"><b>記録</b><button class="btn small" data-act="deck">やたやたデッキの一覧</button></div><div class="log">${g.log.map(l=>`<div>${esc(l)}</div>`).join('')}</div></div>`;}
+function vPick(){const g=V.g;if(g.me<0)return '<div class="card">選んでいます…</div>';const O=V.opt;
+  if(g.ready[g.me])return `<section class="card"><h2>選びました</h2><div class="hand">${g.hand.map(k=>cardHTML(k)).join('')}</div><p class="sub">相手が選び終わるのを待っています…</p></section>`;
+  return `<section class="card"><h2>効果カードを ${O.pick} 枚選ぶ</h2><p class="sub">やたやたデッキから配られた ${g.offer.length} 枚です。選んだ ${O.pick} 枚がこの試合の手札になります（相手には見えません）。選ばなかったカードは、この試合では使いません。</p>
+    <div class="pick">${g.offer.map((k,i)=>cardHTML(k,{cls:LOC.picks.includes(i)?'on':'',attr:`data-act="pk" data-i="${i}"`})).join('')}</div>
+    <button class="btn primary wide" style="margin-top:12px" data-act="pickok" ${LOC.picks.length===Math.min(O.pick,g.offer.length)?'':'disabled'}>これで決定（${LOC.picks.length}/${O.pick}）</button></section>`;}
+function vHome(){return `<section class="card stack"><h2>はじめる</h2>
+    <div><label class="f" for="name">なまえ</label><input type="text" id="name" maxlength="12" value="${esc(NAME)}" autocomplete="nickname"></div>
+    <div class="grid2"><button class="btn primary" data-act="solo">CPU と対戦</button><button class="btn" data-act="create">部屋を作って友だちと</button></div>
+    <div><label class="f" for="code">部屋のコードで参加</label><div class="row"><input type="text" id="code" maxlength="8" style="flex:1;min-width:0;text-transform:uppercase" placeholder="ABCD" autocomplete="off"><button class="btn" data-act="join">参加</button></div></div>
+    ${NET.status?`<div class="err">${esc(NET.status)}</div>`:''}</section><section class="card">${rulesHTML()}<div class="row" style="margin-top:8px"><button class="btn small" data-act="deck">やたやたデッキの一覧</button></div></section>`;}
+const OPTL=[['hp','体力',10,200],['lanes','ラインの数',1,4],['mkt','場に並ぶパーツ',2,8],['take','1ターンに取るパーツ',1,4],['offer','配られる効果カード',3,40],['pick','選ぶ効果カード',1,20],['lmax','1本のラインに置ける数',4,30]];
+function vLobby(){const O=V.opt,host=amHost();
+  return `${NET.status?`<div class="card err">${esc(NET.status)}</div>`:''}
+    ${NET.code?`<section class="card"><h2>部屋</h2><div class="row"><span class="code">${esc(NET.code)}</span><button class="btn small" data-act="copylink">参加リンクをコピー</button></div><p class="sub">友だちにコードかリンクを送ってください。だれも来なければ CPU と対戦します。</p></section>`:''}
+    <section class="card stack"><h2>プレイヤー</h2><div class="row">${V.players.map(p=>`<span class="chip">${esc(p.name)}${p.id===MYID?'（あなた）':''}${p.cpu?'（CPU）':''}</span>`).join('')}</div>
+      <h2 style="margin-top:12px">数字の設定${host?'':'（部屋主が決めます）'}</h2><div class="opts">${OPTL.map(([k,l,a,b])=>`<div><label class="f" for="o-${k}">${l}</label><input type="number" id="o-${k}" data-opt="${k}" min="${a}" max="${b}" value="${O[k]}" ${host?'':'disabled'}></div>`).join('')}</div>
+      ${host?'<button class="btn primary wide" data-act="start">はじめる</button>':'<div class="sub">部屋主がはじめるのを待っています…</div>'}</section><section class="card">${rulesHTML()}</section>`;}
+function rulesHTML(){return `<details class="rules"><summary>ルール</summary><ul>
+  <li>はじめに、やたやたデッキ（20種類×2枚）から15枚が自分にだけ配られる。7枚を選んで手札にする（相手には見えない）。選ばなかったカードはこの試合では使わない。</li>
+  <li>自分の番：①場のパーツ（2人で共有）を2つ取って、自分のラインの最後につなぐ（先攻の最初の番は1つ）②効果カードを1枚まで使う ③フルバーストを1回まで（だれでもできる）。順番は自由。</li>
+  <li>バーストはラインを左から順に実行し、数字の合計がダメージ。となりが<b>同じ色</b>か<b>数字が1上がる</b>と「つながり」で、続くほどボーナス（+1、+2、+3…）。</li>
+  <li>バーストのダメージは、<b>相手の次の番の終わりに届く</b>。相手はその番のあいだにバーストすれば相殺できる。余った分は送り返される。</li>
+  <li>相手の体力を 0 にしたら勝ち。</li></ul></details>`;}
+function deckHTML(){return `<div class="modal" data-act="close"><div class="box" data-stop="1" role="dialog" aria-label="やたやたデッキ"><div class="row" style="justify-content:space-between"><h2 style="margin:0">やたやたデッキ（20種類×2枚）</h2><button class="btn small" data-act="close">閉じる</button></div>
+  <p class="sub">相手もこの中から7枚を持っています。</p><div class="dl">${EKEYS.map(k=>`<div><b>${EF[k].nm}</b> <span class="sub">${TLAB[EF[k].tgt]}</span><br>${EF[k].d}</div>`).join('')}</div></div></div>`;}
+function topinfo(){const el=$('#topinfo');if(!V){el.innerHTML='';return;}el.innerHTML=`${NET.code?`<span class="chip">部屋 <b>${esc(NET.code)}</b></span>`:'<span class="chip">CPU と</span>'}<button class="btn small" data-act="leave">${NET.solo?'やめる':'退出'}</button>`;}
+function render(){topinfo();const html=!V?vHome():({lobby:vLobby,pick:vPick,play:vPlay,over:vPlay}[V.phase]||vHome)();
+  if(html!==LASTKEY){const ae=document.activeElement,aid=ae&&ae.id;$('#app').innerHTML=html;LASTKEY=html;if(aid){const n=document.getElementById(aid);if(n&&n.tagName==='INPUT')n.focus();}}
+  const g=V&&V.g;let m='';if(LOC.deck)m=deckHTML();
+  else if(g&&V.phase==='over')m=`<div class="modal"><div class="box" style="text-align:center;max-width:420px"><h2 style="font-size:28px">${g.me<0?esc(g.names[g.win])+'の勝ち':g.win===g.me?'あなたの勝ち！':'あなたの負け'}</h2><p class="sub">${g.tn} 手番目で決着</p>${amHost()?'<div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" data-act="again">もう一度</button><button class="btn" data-act="lobby">設定を変える</button></div>':'<p class="sub">部屋主が次を決めます</p>'}</div></div>`;
+  const mv=$('#modalv');if(mv.dataset.k!==m){mv.innerHTML=m;mv.dataset.k=m;}}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true;},1700);}
+function copy(text,msg){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>toast(msg),()=>prompt('コピーしてください',text));else prompt('コピーしてください',text);}
+function saveName(){const n=$('#name');if(n){NAME=clean(n.value,12);store.set('cc-name',NAME);}}
+function onAct(b){const a=b.dataset.act,g=V&&V.g;
+  if(a==='close'){LOC.deck=false;render();return;}
+  if(a==='deck'){LOC.deck=true;render();return;}
+  if(a==='solo'){saveName();soloRoom();}
+  else if(a==='create'){saveName();createRoom();}
+  else if(a==='join'){saveName();joinRoom(($('#code')||{}).value||'');}
+  else if(a==='leave'){if(!V||V.phase!=='play'||confirm('ゲームをやめますか？'))leave();}
+  else if(a==='copylink')copy(roomLink(),'参加リンクをコピーしました');
+  else if(a==='pk'){const i=+b.dataset.i,j=LOC.picks.indexOf(i);if(j>=0)LOC.picks.splice(j,1);else if(LOC.picks.length<V.opt.pick)LOC.picks.push(i);render();}
+  else if(a==='pickok'){send({t:'pick',idx:LOC.picks.slice()});}
+  else if(a==='mkt'){LOC.sel=null;const mi=+b.dataset.mi;LOC.mi=LOC.mi===mi?null:mi;render();}
+  else if(a==='lane'){const li=+b.dataset.li,br=b.dataset.br==null?null:+b.dataset.br;
+    if(LOC.mi!=null){const mi=LOC.mi;LOC.mi=null;send({t:'take',mi,li,br});}else if(LOC.sel!=null){const hi=LOC.sel;LOC.sel=null;send({t:'card',hi,li,br});}}
+  else if(a==='olane'){if(LOC.sel!=null){const hi=LOC.sel;LOC.sel=null;send({t:'card',hi,li:+b.dataset.li});}}
+  else if(a==='hand'){if(!g||g.turn!==g.me||g.card>=1||V.phase!=='play')return;const hi=+b.dataset.hi,E=EF[g.hand[hi]];LOC.mi=null;
+    if(E.tgt==='none'){if(LOC.sel===hi){LOC.sel=null;send({t:'card',hi});}else{LOC.sel=hi;render();toast(`もう一度押すと「${E.nm}」を使います`);}return;}LOC.sel=LOC.sel===hi?null:hi;render();}
+  else if(a==='unsel'){LOC.mi=null;LOC.sel=null;render();}
+  else if(a==='burst'){LOC.mi=null;LOC.sel=null;send({t:'burst',li:+b.dataset.li});}
+  else if(a==='end'){LOC.mi=null;LOC.sel=null;send({t:'end'});}
+  else if(['start','again','lobby'].includes(a))send({t:a});}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;if(b.dataset.act==='close'&&e.target.closest('[data-stop]')&&!e.target.closest('button'))return;onAct(b);});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tk[data-act]')){e.preventDefault();onAct(e.target);return;}
+  if(e.key==='Escape'){LOC.deck=false;LOC.mi=null;LOC.sel=null;render();return;}
+  if(e.key==='Enter'&&!e.isComposing&&e.target.id==='code'){e.preventDefault();saveName();joinRoom(e.target.value);}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='name'){saveName();return;}if(t.dataset&&t.dataset.opt)send({t:'opt',k:t.dataset.opt,v:t.value});});
+(function(){let j=null;try{j=sessionStorage.getItem('cc-joined');}catch(e){}const room=new URLSearchParams(location.search).get('room');
+  if(room)setTimeout(()=>{const c=$('#code');if(c)c.value=room.toUpperCase();if(j&&j===room.toUpperCase())joinRoom(room);},0);})();
+window.addEventListener('beforeunload',e=>{if(amHost()&&V&&V.phase==='play'&&!NET.solo){e.preventDefault();e.returnValue='';}});
+render();
+</script>
+</body>
+</html>
