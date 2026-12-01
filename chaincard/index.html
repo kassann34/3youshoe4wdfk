@@ -132,7 +132,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v10</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v11</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
@@ -147,7 +147,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
    ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chaincard-room-';
-const VER=10;
+const VER=11;
 const COLN=['赤','青','緑'];
 /* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
 // tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
@@ -418,7 +418,6 @@ function vLobby(){const O=V.opt,host=amHost();
   return `${NET.status?`<div class="card err">${esc(NET.status)}</div>`:''}
     ${NET.code?`<section class="card"><h2>部屋</h2><div class="row"><span class="code">${esc(NET.code)}</span><button class="btn small" data-act="copylink">参加リンクをコピー</button></div><p class="sub">友だちにコードかリンクを送ってください。だれも来なければ CPU と対戦します。</p></section>`:''}
     <section class="card stack"><h2>プレイヤー</h2><div class="row">${V.players.map(p=>`<span class="chip">${esc(p.name)}${p.id===MYID?'（あなた）':''}${p.cpu?'（CPU）':''}</span>`).join('')}</div>
-      <h2 style="margin-top:12px">数字の設定${host?'':'（部屋主が決めます）'}</h2><div class="opts">${OPTL.map(([k,l,a,b])=>`<div><label class="f" for="o-${k}">${l}</label><input type="number" id="o-${k}" data-opt="${k}" min="${a}" max="${b}" value="${O[k]}" ${host?'':'disabled'}></div>`).join('')}</div>
       ${host?'<button class="btn primary wide" data-act="start">はじめる</button>':'<div class="sub">部屋主がはじめるのを待っています…</div>'}</section><section class="card">${rulesHTML()}</section>`;}
 function rulesHTML(){return `<details class="rules"><summary>ルール</summary><ul>
   <li>はじめに、やたやたデッキ（20種類×2枚）から15枚が自分にだけ配られる。7枚を選んで手札にする（相手には見えない）。選ばなかったカードはこの試合では使わない。</li>
