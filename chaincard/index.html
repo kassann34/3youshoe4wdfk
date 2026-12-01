@@ -86,7 +86,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 .opp .pt{--s:26px}
 /* 効果カード：暗い板、上の帯で種類、左下の◆でコスト */
 .hand{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.ec{--tc:#7aa2ff;position:relative;display:flex;flex-direction:column;justify-content:flex-start;width:112px;min-height:118px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc) 55%,var(--rule));background:linear-gradient(180deg,#0e2a20,#0a1c15);color:var(--ink);padding:0 0 6px;text-align:left;cursor:pointer;overflow:hidden;flex:none;box-shadow:0 0 12px color-mix(in srgb,var(--tc) 14%,transparent)}
+.ec{--tc:#7aa2ff;position:relative;-webkit-touch-callout:none;user-select:none;display:flex;flex-direction:column;justify-content:flex-start;width:112px;min-height:118px;border-radius:6px;border:1px solid color-mix(in srgb,var(--tc) 55%,var(--rule));background:linear-gradient(180deg,#0e2a20,#0a1c15);color:var(--ink);padding:0 0 6px;text-align:left;cursor:pointer;overflow:hidden;flex:none;box-shadow:0 0 12px color-mix(in srgb,var(--tc) 14%,transparent)}
 .ec.t-opp{--tc:#ff8a5c}.ec.t-none{--tc:#3fe08a}
 .ec .band{height:20px;padding:2px 8px;font-size:10.5px;font-weight:700;color:var(--tc);letter-spacing:.08em;border-bottom:1px solid color-mix(in srgb,var(--tc) 40%,transparent);background:color-mix(in srgb,var(--tc) 10%,transparent)}
 .ec .nm{font-weight:700;font-size:14.5px;line-height:1.3;padding:5px 8px 0}
@@ -104,7 +104,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 .ohand .back,.ohand .oc{width:86px;height:58px;border-radius:5px;flex:none}
 .ohand .back{position:relative;border:1px solid var(--rule);background:repeating-linear-gradient(60deg,rgba(77,255,176,.06) 0 1px,transparent 1px 9px),repeating-linear-gradient(-60deg,rgba(77,255,176,.06) 0 1px,transparent 1px 9px),#07170f}
 .ohand .back::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:20px;transform:translate(-50%,-50%);background:rgba(77,255,176,.35);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-.ohand .oc{--tc:#7aa2ff;background:linear-gradient(180deg,#0e2a20,#0a1c15);border:1px solid color-mix(in srgb,var(--tc) 55%,var(--rule));border-top:3px solid var(--tc);padding:3px 6px;display:flex;flex-direction:column;justify-content:space-between}
+.ohand .oc{--tc:#7aa2ff;-webkit-touch-callout:none;user-select:none;background:linear-gradient(180deg,#0e2a20,#0a1c15);border:1px solid color-mix(in srgb,var(--tc) 55%,var(--rule));border-top:3px solid var(--tc);padding:3px 6px;display:flex;flex-direction:column;justify-content:space-between}
 .ohand .oc.t-opp{--tc:#ff8a5c}.ohand .oc.t-none{--tc:#3fe08a}
 .ohand .oc.new{animation:flip .5s ease-out}
 .ohand .oc b{font-size:11.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ohand .oc span{font-size:9px;color:var(--gold)}
@@ -134,13 +134,28 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
   .bar.act{position:fixed;left:0;right:0;bottom:0;z-index:12;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(4,16,12,.96);border-top:1px solid rgba(77,255,176,.4);box-shadow:0 -6px 18px rgba(0,0,0,.5)}
   .bar.act .hint{flex-basis:100%;font-size:12px;min-height:0}.bar.act .steps{flex:1;gap:4px}.bar.act .steps span{padding:2px 6px;font-size:11px}body.playing .wrap{padding-bottom:140px}
   .ec{width:31%;min-width:96px;min-height:108px}.burst{min-width:76px}.pt{--s:30px}.pt.lg{--s:44px}}
+.big{width:100%;max-width:380px;margin:0 auto}
+.bc{--tc:#7aa2ff;border:1.5px solid color-mix(in srgb,var(--tc) 60%,var(--rule));border-radius:10px;overflow:hidden;background:linear-gradient(180deg,#0e2a20,#0a1c15);box-shadow:0 0 30px color-mix(in srgb,var(--tc) 22%,transparent)}
+.bc.t-opp{--tc:#ff8a5c}.bc.t-none{--tc:#3fe08a}
+.bc .band{display:flex;justify-content:space-between;padding:4px 12px;font-size:12px;font-weight:700;color:var(--tc);letter-spacing:.08em;background:color-mix(in srgb,var(--tc) 10%,transparent);border-bottom:1px solid color-mix(in srgb,var(--tc) 40%,transparent)}
+.bc .band span{color:var(--gold)}
+.art{position:relative;aspect-ratio:4/3;background:repeating-linear-gradient(60deg,rgba(77,255,176,.06) 0 1px,transparent 1px 12px),repeating-linear-gradient(-60deg,rgba(77,255,176,.06) 0 1px,transparent 1px 12px),#07170f;display:flex;align-items:center;justify-content:center}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.art .ph{color:#3f6b5a;font-size:12px;text-align:center;line-height:1.6}.art .ph b{display:block;font-size:22px;color:rgba(77,255,176,.28);letter-spacing:.1em}
+.bc .nm{font-size:20px;font-weight:700;padding:10px 14px 0;letter-spacing:.06em}
+.bc .d{font-size:13.5px;line-height:1.7;padding:4px 14px 0;color:#c3d6e8}
+.bc .ft{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:10px 14px 12px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.gal button{--tc:#7aa2ff;border:1px solid color-mix(in srgb,var(--tc) 55%,var(--rule));border-radius:6px;overflow:hidden;background:#0a1c15;padding:0;text-align:left;cursor:pointer}
+.gal button.t-opp{--tc:#ff8a5c}.gal button.t-none{--tc:#3fe08a}.gal button:hover{border-color:var(--tc)}
+.gal .art .ph{font-size:0}.gal .art .ph b{font-size:14px}.gal .gn{display:flex;justify-content:space-between;gap:4px;padding:5px 8px;font-size:12.5px;font-weight:700}.gal .gn span{color:var(--gold);font-size:10px}
 @media (min-width:641px){.hand>.ec{flex:1 1 0;max-width:150px}}
 @media (prefers-reduced-motion:reduce){.pop{animation:none;opacity:0}.ohand .oc.new{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v15</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v16</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
@@ -155,7 +170,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
    ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chaincard-room-';
-const VER=15;
+const VER=16;
 const COLN=['赤','青','緑'];
 /* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
 // tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
@@ -370,7 +385,7 @@ function setRoomURL(code){try{const u=new URL(location.href);if(code)u.searchPar
 const roomLink=()=>{try{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('room',NET.code);return u.toString();}catch(e){return '';}};
 const amHost=()=>NET.role==='host';
 /* ---------- 画面 ---------- */
-const LOC={mi:null,sel:null,picks:[],deck:false,tips:[]};
+const LOC={mi:null,sel:null,picks:[],deck:false,tips:[],zoom:null};
 let SEENFX=0,SEENGID=null;const REVSEEN=new Set();
 function setView(v,you){V=v;MYID=you;BCAP=v.opt&&v.opt.bcap||3;const g=v.g;
   if(g&&g.gid!==SEENGID){SEENGID=g.gid;SEENFX=g.fx.reduce((a,f)=>Math.max(a,f.id),0);LOC.picks=[];}
@@ -386,7 +401,11 @@ const cdText=(g,hi)=>{const n=cdLeft(g,hi);if(n==null)return '';if(n===0)return 
 const canUse=(g,hi)=>g.turn===g.me&&V.phase==='play'&&EF[g.hand[hi]].c<=g.en&&g.rdy[hi]<=g.myt;
 function tokHTML(t){if(t.k==='p')return `<span class="pt c${t.c} " role="img" aria-label="${COLN[t.c]}の${t.n}">${t.n}</span>`;
   return `<span class="pt ef ${t.k==='col'?'col'+t.c:''}" role="img" aria-label="${t.k==='col'?COLN[t.c]+'にする':TOKNM[t.k]}" title="${t.k==='col'?COLN[t.c]+'にする':TOKNM[t.k]}">${t.k==='col'?`<span style="color:var(--c${t.c})">●</span>`:TOKLAB[t.k]}</span>`;}
-function cardHTML(k,opt){opt=opt||{};const E=EF[k];return `<button class="ec t-${E.tgt} ${opt.cls||''}" ${opt.attr||''} aria-label="${E.nm}：${E.d}"><div class="band">${TLAB[E.tgt]}</div><div class="nm">${E.nm}</div><div class="d">${E.d}</div><div class="cdl"><span class="n" aria-label="コスト ${E.c}">${'◆'.repeat(E.c)}</span><span>${E.once?'一回きり':'休み '+E.cd+' 番'}</span></div>${opt.cd?`<span class="cdv">${opt.cd}</span>`:''}</button>`;}
+// カードの絵：art/yatayata/<カードの名前>.png（横4：縦3）。描けたものから ART に足す
+const ART_DIR='art/yatayata/',ART=[];
+function artHTML(k){return `<div class="art">${ART.includes(k)?`<img src="${ART_DIR}${k}.png" alt="${EF[k].nm}の絵">`:`<div class="ph"><b>${EF[k].nm}</b>絵はまだありません</div>`}</div>`;}
+function bigHTML(k){const E=EF[k];return `<div class="modal" data-act="unzoom"><div class="big" data-stop="1" role="dialog" aria-label="${E.nm}"><div class="bc t-${E.tgt}"><div class="band">${TLAB[E.tgt]}<span aria-label="コスト ${E.c}">${'◆'.repeat(E.c)}</span></div>${artHTML(k)}<div class="nm">${E.nm}</div><div class="d">${E.d}</div><div class="ft"><span>コスト ${E.c}</span><span>${E.once?'一回きり':'使ったら '+E.cd+' 番休み'}</span></div></div><button class="btn small wide" style="margin-top:10px" data-act="unzoom">閉じる</button></div></div>`;}
+function cardHTML(k,opt){opt=opt||{};const E=EF[k];return `<button class="ec t-${E.tgt} ${opt.cls||''}" data-k="${k}" ${opt.attr||''} aria-label="${E.nm}：${E.d}"><div class="band">${TLAB[E.tgt]}</div><div class="nm">${E.nm}</div><div class="d">${E.d}</div><div class="cdl"><span class="n" aria-label="コスト ${E.c}">${'◆'.repeat(E.c)}</span><span>${E.once?'一回きり':'休み '+E.cd+' 番'}</span></div>${opt.cd?`<span class="cdv">${opt.cd}</span>`:''}</button>`;}
 function laneHTML(L,s,li,mine,g){const my=g.turn===g.me&&V.phase==='play';
   const placing=mine&&my&&LOC.mi!=null&&okLines(g.lanes[s],g.ul||[],V.opt.lmax).includes(li),selE=LOC.sel!=null&&g.hand?EF[g.hand[LOC.sel]]:null;
   const ownT=mine&&my&&(placing||(selE&&selE.tgt==='own')),oppT=!mine&&my&&selE&&selE.tgt==='opp';
@@ -399,7 +418,7 @@ function boardHTML(g,s,mine,bar){const inc=g.inc[s].reduce((a,x)=>a+x.d,0),gd=g.
   const hand=mine?`<div class="hand">${(g.hand||[]).map((k,hi)=>cardHTML(k,{cls:(LOC.sel===hi?'sel':'')+(canUse(g,hi)?'':' dim'),attr:`data-act="hand" data-hi="${hi}"`,cd:cdText(g,hi)})).join('')||'<span class="sub">効果カードはもうありません</span>'}</div>`
     :`<div class="ohand" aria-label="相手の手札">${g.slots[s].map(x=>{if(!x)return '<div class="back" role="img" aria-label="伏せ札"></div>';const E=EF[x.k],T=g.turns[s],cur=g.turn===s,skip=cur?x.rdy-T-1:x.rdy-T-1,lab=(cur?x.rdy<=T:x.rdy<=T+1)?'<i>使える</i>':skip>0?`<em>あと${skip}番休み</em>`:'<em>次の番から</em>';
         const key=g.gid+':'+s+':'+x.k+':'+(g.used[s].length);const nw=!REVSEEN.has(g.gid+':'+s+':'+x.k);REVSEEN.add(g.gid+':'+s+':'+x.k);
-        return `<div class="oc t-${E.tgt}${nw?' new':''}" title="${E.nm}：${E.d}"><b>${E.nm}</b><span>${'◆'.repeat(E.c)}</span>${lab}</div>`;}).join('')}</div>`;
+        return `<div class="oc t-${E.tgt}${nw?' new':''}" data-k="${x.k}" title="${E.nm}：${E.d}"><b>${E.nm}</b><span>${'◆'.repeat(E.c)}</span>${lab}</div>`;}).join('')}</div>`;
   return `<section class="board ${mine?'me':'opp'} ${g.turn===s&&V.phase==='play'?'turn':''}"><div class="who"><span class="nm">${esc(g.names[s])}${mine?'（あなた）':''}</span>
     <div class="hp"><div class="hpbar"><i style="width:${g.hp[s]/V.opt.hp*100}%"></i></div><span class="hpn">${g.hp[s]}</span></div>${gd.half?'<span class="tag g">バリア</span>':''}${gd.minus?`<span class="tag g">かべ −${gd.minus}</span>`:''}</div>
     ${mine?'':hand}${inc?`<div class="inc" role="status"><b>⚠ ${inc}</b> ダメージが向かってきている <span class="sub">${esc(g.names[s])}の番の終わりに届く${mine?'・この番のバーストで相殺できる':''}</span></div>`:''}
@@ -417,7 +436,7 @@ const TIPS={
   inc:'相手のバーストが<b>向かってきています</b>。この番にバーストすれば、そのぶん<b>相殺</b>できます。余った分は相手に送り返されます。受けるなら「バリア」で半分にする手も。',
   rep:'<b>リピート</b>（◆◆◆）は、そこまで来たら最初からもう一周。パーツが3つ以上あるラインの最後に挟むと、ダメージが大きく伸びます。',
   opp:'相手の手札は伏せ札。<b>使われたカードは表に返り</b>、休みの残りが見えます。「いまは崩すを使えない」などを読んで動きましょう。',
-  rest:'使ったカードは手札に残り、カードの下の「休み ○ 番」だけ休んだら、また使えます。',
+  rest:'使ったカードは手札に残り、カードの下の「休み ○ 番」だけ休んだら、また使えます。カードを<b>長押し</b>（PCは右クリック）すると、大きく見られます。',
   end:'この番にできることが終わったら<b>ターン終了</b>。'};
 function coach(g){if(!V.tut||g.me<0||V.phase!=='play')return '';const my=g.turn===g.me,seen=k=>LOC.tips.includes(k);
   const lanes=g.lanes[g.me],hasPart=lanes.some(L=>L.a.some(t=>t.k==='p')),best=Math.max(...lanes.map(L=>runLane(L).dmg));
@@ -459,11 +478,11 @@ function rulesHTML(){return `<details class="rules"><summary>ルール</summary>
   <li>バーストのダメージは、<b>相手の次の番の終わりに届く</b>。相手はその番のあいだにバーストすれば相殺できる。余った分は送り返される。</li>
   <li>相手の体力を 0 にしたら勝ち。</li></ul></details>`;}
 function deckHTML(){return `<div class="modal" data-act="close"><div class="box" data-stop="1" role="dialog" aria-label="やたやたデッキ"><div class="row" style="justify-content:space-between"><h2 style="margin:0">やたやたデッキ（20種類×2枚）</h2><button class="btn small" data-act="close">閉じる</button></div>
-  <p class="sub">相手もこの中から7枚を持っています。</p><div class="dl">${EKEYS.map(k=>`<div><b>${EF[k].nm}</b> <span class="sub">${'◆'.repeat(EF[k].c)} ・ ${TLAB[EF[k].tgt]} ・ ${EF[k].once?'一回きり':'休み '+EF[k].cd+' 番'}</span><br>${EF[k].d}</div>`).join('')}</div></div></div>`;}
+  <p class="sub">相手もこの中から7枚を持っています。押すと大きく見られます。</p><div class="gal">${EKEYS.map(k=>`<button class="t-${EF[k].tgt}" data-act="zoom" data-k="${k}">${artHTML(k)}<div class="gn">${EF[k].nm}<span>${'◆'.repeat(EF[k].c)}</span></div></button>`).join('')}</div></div></div>`;}
 function topinfo(){const el=$('#topinfo');if(!V){el.innerHTML='';return;}el.innerHTML=`${NET.code?`<span class="chip">部屋 <b>${esc(NET.code)}</b></span>`:`<span class="sub">${V.tut?'チュートリアル中':'CPU と対戦中'}</span>`}<button class="btn small" data-act="leave">${NET.solo?'やめる':'退出'}</button>`;}
 function render(){topinfo();const html=!V?vHome():({lobby:vLobby,pick:vPick,play:vPlay,over:vPlay}[V.phase]||vHome)();
   if(html!==LASTKEY){const ae=document.activeElement,aid=ae&&ae.id;$('#app').innerHTML=html;document.body.classList.toggle('playing',!!(V&&V.phase==='play'));LASTKEY=html;if(aid){const n=document.getElementById(aid);if(n&&n.tagName==='INPUT')n.focus();}}
-  const g=V&&V.g;let m='';if(LOC.deck)m=deckHTML();
+  const g=V&&V.g;let m='';if(LOC.zoom)m=bigHTML(LOC.zoom);else if(LOC.deck)m=deckHTML();
   else if(g&&V.phase==='over')m=`<div class="modal"><div class="box" style="text-align:center;max-width:420px"><h2 style="font-size:28px">${g.me<0?esc(g.names[g.win])+'の勝ち':g.win===g.me?'あなたの勝ち！':'あなたの負け'}</h2><p class="sub">${g.tn} 手番目で決着</p>${amHost()?'<div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" data-act="again">もう一度</button><button class="btn" data-act="lobby">設定を変える</button></div>':'<p class="sub">部屋主が次を決めます</p>'}</div></div>`;
   const mv=$('#modalv');if(mv.dataset.k!==m){mv.innerHTML=m;mv.dataset.k=m;}}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true;},1700);}
@@ -471,6 +490,8 @@ function copy(text,msg){if(navigator.clipboard&&navigator.clipboard.writeText)na
 function saveName(){const n=$('#name');if(n){NAME=clean(n.value,12);store.set('cc-name',NAME);}}
 function onAct(b){const a=b.dataset.act,g=V&&V.g;
   if(a==='close'){LOC.deck=false;render();return;}
+  if(a==='zoom'){LOC.zoom=b.dataset.k;render();return;}
+  if(a==='unzoom'){LOC.zoom=null;render();return;}
   if(a==='deck'){LOC.deck=true;render();return;}
   if(a==='solo'){saveName();soloRoom();}
   else if(a==='tut'){saveName();LOC.tips=[];soloRoom(true);send({t:'start'});}
@@ -491,9 +512,14 @@ function onAct(b){const a=b.dataset.act,g=V&&V.g;
   else if(a==='burst'){LOC.mi=null;LOC.sel=null;send({t:'burst',li:+b.dataset.li});}
   else if(a==='end'){LOC.mi=null;LOC.sel=null;send({t:'end'});}
   else if(['start','again','lobby'].includes(a))send({t:a});}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;if(b.dataset.act==='close'&&e.target.closest('[data-stop]')&&!e.target.closest('button'))return;onAct(b);});
+// 長押し（PCは右クリック）でカードを大きく見る
+let LP=null,LPdone=false;const lpCard=t=>t&&t.closest&&t.closest('.ec[data-k],.oc[data-k]');
+document.addEventListener('pointerdown',e=>{const c=lpCard(e.target);if(!c)return;LPdone=false;const x=e.clientX,y=e.clientY;clearTimeout(LP);LP=setTimeout(()=>{LPdone=true;LOC.zoom=c.dataset.k;render();},450);
+  const stop=ev=>{if(ev.type!=='pointermove'||Math.hypot(ev.clientX-x,ev.clientY-y)>10){clearTimeout(LP);['pointerup','pointercancel','pointermove'].forEach(t=>removeEventListener(t,stop));}};['pointerup','pointercancel','pointermove'].forEach(t=>addEventListener(t,stop));});
+document.addEventListener('contextmenu',e=>{const c=lpCard(e.target);if(!c)return;e.preventDefault();clearTimeout(LP);LPdone=false;LOC.zoom=c.dataset.k;render();});
+document.addEventListener('click',e=>{if(LPdone){LPdone=false;e.preventDefault();return;}const b=e.target.closest('[data-act]');if(!b||b.disabled)return;if((b.dataset.act==='close'||b.dataset.act==='unzoom')&&e.target.closest('[data-stop]')&&!e.target.closest('button'))return;onAct(b);});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tk[data-act]')){e.preventDefault();onAct(e.target);return;}
-  if(e.key==='Escape'){LOC.deck=false;LOC.mi=null;LOC.sel=null;render();return;}
+  if(e.key==='Escape'){if(LOC.zoom){LOC.zoom=null;render();return;}LOC.deck=false;LOC.mi=null;LOC.sel=null;render();return;}
   if(e.key==='Enter'&&!e.isComposing&&e.target.id==='code'){e.preventDefault();saveName();joinRoom(e.target.value);}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='name'){saveName();return;}if(t.dataset&&t.dataset.opt)send({t:'opt',k:t.dataset.opt,v:t.value});});
 (function(){let j=null;try{j=sessionStorage.getItem('cc-joined');}catch(e){}const room=new URLSearchParams(location.search).get('room');
