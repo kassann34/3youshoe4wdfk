@@ -155,7 +155,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v18</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v19</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
@@ -170,7 +170,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
    ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chaincard-room-';
-const VER=18;
+const VER=19;
 const COLN=['赤','青','緑','黒'];
 /* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
 // tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
@@ -214,7 +214,7 @@ function runPath(list){let i=0,steps=0,dmg=0,links=0,run=0,brun=0,last=null,dir=
         else if(last&&!bk&&!lbk&&(last.w||w||last.c===c||n===last.n+1)){brun=0;run++;links++;bonus=Math.min(run,BCAP);}else{run=0;brun=0;}
         dmg+=n+bonus;last={c,n,w};}}
     else if(t.k==='col')st.col=t.c;else if(t.k==='wild')st.wild=true;else if(t.k==='plus')st.plus++;else if(t.k==='dbl')st.dbl=true;else if(t.k==='jump')st.jump=true;
-    else if(t.k==='rep'&&!rep.has(i)){rep.add(i);i=0;continue;}
+    else if(t.k==='rep'&&!rep.has(i)){rep.add(i);i=0;brun=0;continue;}// もう一周するときは、黒のボーナスは +3 から数え直し
     i++;}
   return {dmg,links};}
 function runLane(L){const paths=L.fork?[L.a.concat(L.b[0]),L.a.concat(L.b[1])]:[L.a];let dmg=0,links=0;paths.forEach(p=>{const r=runPath(p);dmg+=r.dmg;links+=r.links;});
@@ -486,7 +486,7 @@ function rulesHTML(){return `<details class="rules"><summary>ルール</summary>
   <li>使ったカードは手札に残り、決まった番数（カードの下に「休み ○ 番」）だけ休んだら、また使える。「一回きり」のカードは使うとなくなる。</li>
   <li>エネルギーは自分の番ごとに 2、3、4、5（上限5）と増える。使い残しは持ち越さない。カードの左下の◆がコスト（1〜3）。</li>
   <li>バーストはラインを左から順に実行し、数字の合計がダメージ。となりが<b>同じ色</b>か<b>数字が1上がる</b>と「つながり」で、続くほどボーナス（+1、+2、+3 まで）。</li>
-  <li><b>黒</b>は「黒にする」でだけ作れる色。ほかの色とはつながらないが、黒どうしは数字に関係なくつながり、ボーナスが +3、+6、+9…と上限なしで伸びる。</li>
+  <li><b>黒</b>は「黒にする」でだけ作れる色。ほかの色とはつながらないが、黒どうしは数字に関係なくつながり、ボーナスが +3、+6、+9…と上限なしで伸びる（リピートでもう一周するときは +3 から数え直し）。</li>
   <li>バーストのダメージは、<b>相手の次の番の終わりに届く</b>。相手はその番のあいだにバーストすれば相殺できる。余った分は送り返される。</li>
   <li>長引いたときは<b>消耗</b>：自分の7番目の番から、番の終わりに 2 ダメージ。そこから番ごとに 3、4、5…と増える。</li>
   <li>相手の体力を 0 にしたら勝ち。</li></ul></details>`;}
