@@ -155,7 +155,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v21</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v22</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
@@ -170,7 +170,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
    ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chaincard-room-';
-const VER=21;
+const VER=22;
 const COLN=['赤','青','緑','黒'];
 /* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
 // tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
@@ -411,7 +411,8 @@ function paint(list){let pc=null;return list.map(t=>{if(t.k==='col'){pc=t.c;retu
 function tokHTML(t){if(t.k==='p')return `<span class="pt c${t.c} " role="img" aria-label="${COLN[t.c]}の${t.n}">${t.n}</span>`;
   return `<span class="pt ef ${t.k==='col'?'col'+t.c:''}" role="img" aria-label="${t.k==='col'?COLN[t.c]+'にする':TOKNM[t.k]}" title="${t.k==='col'?COLN[t.c]+'にする':TOKNM[t.k]}">${t.k==='col'?`<span style="color:var(--c${t.c})">●</span>`:TOKLAB[t.k]}</span>`;}
 // カードの絵：art/yatayata/<カードの名前>.png（横4：縦3）。描けたものから ART に足す
-const ART_DIR='art/yatayata/',ART=['black','red','blue','green'];
+// 絵は全部そろってから出す。できている絵：black red blue green（art/yatayata/ に保存ずみ）
+const ART_DIR='art/yatayata/',ART=[];
 function artHTML(k){return `<div class="art">${ART.includes(k)?`<img src="${ART_DIR}${k}.png" alt="${EF[k].nm}の絵">`:`<div class="ph"><b>${EF[k].nm}</b>絵はまだありません</div>`}</div>`;}
 function bigHTML(k){const E=EF[k];return `<div class="modal" data-act="unzoom"><div class="big" data-stop="1" role="dialog" aria-label="${E.nm}"><div class="bc t-${E.tgt}"><div class="band">${TLAB[E.tgt]}<span aria-label="コスト ${E.c}">${'◆'.repeat(E.c)}</span></div>${artHTML(k)}<div class="nm">${E.nm}</div><div class="d">${E.d}</div><div class="ft"><span>コスト ${E.c}</span><span>${E.once?'一回きり':'使ったら '+E.cd+' 番休み'}</span></div></div><button class="btn small wide" style="margin-top:10px" data-act="unzoom">閉じる</button></div></div>`;}
 function cardHTML(k,opt){opt=opt||{};const E=EF[k];return `<button class="ec t-${E.tgt} ${opt.cls||''}" data-k="${k}" ${opt.attr||''} aria-label="${E.nm}：${E.d}"><div class="band">${TLAB[E.tgt]}</div><div class="nm">${E.nm}</div><div class="d">${E.d}</div><div class="cdl"><span class="n" aria-label="コスト ${E.c}">${'◆'.repeat(E.c)}</span><span>${E.once?'一回きり':'休み '+E.cd+' 番'}</span></div>${opt.cd?`<span class="cdv">${opt.cd}</span>`:''}</button>`;}
