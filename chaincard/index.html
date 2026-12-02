@@ -155,7 +155,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v22</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v23</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
@@ -170,7 +170,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
    ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chaincard-room-';
-const VER=22;
+const VER=23;
 const COLN=['赤','青','緑','黒'];
 /* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
 // tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
@@ -187,7 +187,7 @@ const EF={
   dup:{nm:'複製',c:3,cd:3,tok:{k:'dup'},tgt:'own',d:'バーストのとき、ここから後ろを写して次のラインに残す'},
   fork:{nm:'分岐',c:3,cd:3,tok:{k:'fork'},tgt:'own',d:'ここからラインが2本の枝に。バーストで両方を実行（根元は2回）'},
   brk:{nm:'崩す',c:1,cd:2,tgt:'opp',d:'相手のラインの最後を1つ外す'},
-  pull:{nm:'引き寄せ',c:2,cd:2,tgt:'opp',d:'相手のラインの最後のパーツを、自分のライン1の最後へ'},
+  pull:{nm:'引き寄せ',c:2,cd:2,tgt:'opp',d:'相手のラインの最後のパーツを、自分の好きなラインの最後へ'},
   more:{nm:'もうひとつ',c:1,cd:2,tgt:'none',d:'この番、場からパーツをもう1つ取れる'},
   amp:{nm:'増幅',c:2,cd:2,tgt:'none',d:'この番のバーストのダメージ +6'},
   quick:{nm:'速攻',c:3,once:1,tgt:'none',d:'この番のバーストは、すぐ届く（相殺されない）。ただしダメージは半分'},
@@ -288,7 +288,11 @@ function useCard(s,hi,li,br,li2){const R=H.R;if(!myTurn(s))return false;const k=
     log(`${R.names[s]}：「${E.nm}」をライン${li+1}に`);}
   else if(E.tgt==='opp'){const L=R.lanes[o][li];if(!L)return false;
     if(k==='brk'){const t=popLast(L);if(!t)return false;log(`${R.names[s]}：「崩す」で${R.names[o]}のライン${li+1}の最後を外した`);}
-    else if(k==='pull'){const lp=lastPart(L);const M=R.lanes[s][0];if(!lp||laneLen(M)>=H.opt.lmax)return false;const t=lp.l.splice(lp.i,1)[0];tgtList(M,null).push(t);log(`${R.names[s]}：「引き寄せ」で${R.names[o]}のライン${li+1}のパーツを取った`);}
+    else if(k==='pull'){const lp=lastPart(L);if(!lp)return false;const part=lp.l[lp.i];
+      // 置き先：指定がなければ（CPU）いちばん得になるライン
+      let to=li2,tb=br;if(to==null){const bp=bestPlace(R.lanes[s],part,H.opt.lmax,[]);to=bp.li>=0?bp.li:0;tb=bp.br;}
+      const M=R.lanes[s][to];if(!M||laneLen(M)>=H.opt.lmax)return false;lp.l.splice(lp.i,1);tgtList(M,M.fork?tb:null).push(part);
+      log(`${R.names[s]}：「引き寄せ」で${R.names[o]}のライン${li+1}のパーツを、自分のライン${to+1}へ`);}
     fx({t:'opp',s,o,li});}
   else{if(k==='more')R.more++;else if(k==='amp')R.amp+=6;else if(k==='quick')R.quick=true;else if(k==='twin')R.twin=true;
     else if(k==='bar')R.guard[s].half=true;else if(k==='wall')R.guard[s].minus+=5;else if(k==='rest'){R.hp[s]=Math.min(H.opt.hp,R.hp[s]+6);}
@@ -342,7 +346,7 @@ function act(pid,m){if(!H||!m)return;const isHost=pid===H.hostId,s=H.R?seatOf(pi
     case 'start':if(isHost&&H.phase==='lobby')startPick();break;
     case 'pick':if(s>=0)pickCards(s,m.idx);break;
     case 'take':if(s>=0)take(s,+m.mi,+m.li,m.br==null?null:+m.br);break;
-    case 'card':if(s>=0)useCard(s,+m.hi,m.li==null?null:+m.li,m.br==null?null:+m.br);break;
+    case 'card':if(s>=0)useCard(s,+m.hi,m.li==null?null:+m.li,m.br==null?null:+m.br,m.li2==null?null:+m.li2);break;
     case 'burst':if(s>=0)burst(s,+m.li);break;
     case 'end':if(s>=0&&myTurn(s))endTurn();break;
     case 'again':if(isHost&&H.phase==='over')startPick();break;
@@ -392,7 +396,7 @@ function setRoomURL(code){try{const u=new URL(location.href);if(code)u.searchPar
 const roomLink=()=>{try{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('room',NET.code);return u.toString();}catch(e){return '';}};
 const amHost=()=>NET.role==='host';
 /* ---------- 画面 ---------- */
-const LOC={mi:null,sel:null,picks:[],deck:false,tips:[],zoom:null};
+const LOC={mi:null,sel:null,picks:[],deck:false,tips:[],zoom:null,pull:null};
 let SEENFX=0,SEENGID=null;const REVSEEN=new Set();
 function setView(v,you){V=v;MYID=you;BCAP=v.opt&&v.opt.bcap||3;const g=v.g;
   if(g&&g.gid!==SEENGID){SEENGID=g.gid;SEENFX=g.fx.reduce((a,f)=>Math.max(a,f.id),0);LOC.picks=[];}
@@ -418,7 +422,7 @@ function bigHTML(k){const E=EF[k];return `<div class="modal" data-act="unzoom"><
 function cardHTML(k,opt){opt=opt||{};const E=EF[k];return `<button class="ec t-${E.tgt} ${opt.cls||''}" data-k="${k}" ${opt.attr||''} aria-label="${E.nm}：${E.d}"><div class="band">${TLAB[E.tgt]}</div><div class="nm">${E.nm}</div><div class="d">${E.d}</div><div class="cdl"><span class="n" aria-label="コスト ${E.c}">${'◆'.repeat(E.c)}</span><span>${E.once?'一回きり':'休み '+E.cd+' 番'}</span></div>${opt.cd?`<span class="cdv">${opt.cd}</span>`:''}</button>`;}
 function laneHTML(L,s,li,mine,g){const my=g.turn===g.me&&V.phase==='play';
   const placing=mine&&my&&LOC.mi!=null&&okLines(g.lanes[s],g.ul||[],V.opt.lmax).includes(li),selE=LOC.sel!=null&&g.hand?EF[g.hand[LOC.sel]]:null;
-  const ownT=mine&&my&&(placing||(selE&&selE.tgt==='own')),oppT=!mine&&my&&selE&&selE.tgt==='opp';
+  const ownT=mine&&my&&(placing||(selE&&selE.tgt==='own')||LOC.pull!=null),oppT=!mine&&my&&selE&&selE.tgt==='opp'&&LOC.pull==null;
   const tk=(list,br)=>{const t=(ownT&&(br!=null||!L.fork));return `<div class="tk ${t||(oppT&&br==null)?'tg':''}" ${t?`data-act="lane" data-li="${li}" ${br!=null?`data-br="${br}"`:''} role="button" tabindex="0"`:oppT&&br==null?`data-act="olane" data-li="${li}" role="button" tabindex="0"`:''}>${paint(list).map(tokHTML).join('')||(br!=null?'<span class="empty">枝 '+(br+1)+'</span>':'<span class="empty">'+(mine?'ここにつなぐ':'まだ空')+'</span>')}</div>`;};
   const r=runLane(L);const body=L.fork?`<div class="br">${tk(L.a,null)}<div class="row" style="gap:3px;padding-left:14px"><span class="fork">┗</span>${tk(L.b[0],0)}</div><div class="row" style="gap:3px;padding-left:14px"><span class="fork">┗</span>${tk(L.b[1],1)}</div></div>`:tk(L.a,null);
   const canB=mine&&my&&g.bursts<(g.twin?2:1)&&L.a.length;
@@ -437,7 +441,8 @@ function boardHTML(g,s,mine,bar){const inc=g.inc[s].reduce((a,x)=>a+x.d,0),gd=g.
     ${bar||''}<div class="lanes">${g.lanes[s].map((L,li)=>laneHTML(L,s,li,mine,g)).join('')}</div>${mine?hand:''}</section>`;}
 function hint(g){if(V.phase!=='play')return '';if(g.me<0)return '観戦中';if(g.turn!==g.me)return `${esc(g.names[g.turn])}の番です`;
   if(LOC.mi!=null)return 'つなぐラインを押してください（同じラインには、この番に2つまで）';
-  if(LOC.sel!=null){const E=EF[g.hand[LOC.sel]];return E.tgt==='opp'?'相手のラインを選んでください':E.tgt==='own'?`「${E.nm}」を挟むラインを選んでください`:'';}
+  if(LOC.pull!=null)return `相手のライン${LOC.pull.li+1}から取ったパーツを置く、自分のラインを選んでください`;
+  if(LOC.sel!=null){const E=EF[g.hand[LOC.sel]];return E.tgt==='opp'?E.nm==='引き寄せ'?'パーツを取る相手のラインを選んでください':'相手のラインを選んでください':E.tgt==='own'?`「${E.nm}」を挟むラインを選んでください`:'';}
   const left=g.taken+g.more-g.took;return left>0?`場のパーツを押して、つなぐラインを選んでください（あと ${left} つ）`:'効果カード（エネルギーの範囲で何枚でも）、バースト、ターン終了';}
 // チュートリアルの案内：いまの場面に合ったものを、1つずつ
 const TIPS={
@@ -462,7 +467,7 @@ function vPlay(){const g=V.g,me=g.me>=0?g.me:0,my=g.turn===g.me&&V.phase==='play
   return `${boardHTML(g,1-me,false)}
     <div class="card" style="margin:10px 0;padding:10px"><div class="row" style="justify-content:space-between"><b>場のパーツ</b><span class="sub">2人で共有。取ったら補充される</span></div><div class="mkt" style="margin-top:8px">${mkt}</div></div>
     ${coach(g)}
-    ${boardHTML(g,me,g.me>=0,`<div class="bar act"><span class="hint">${hint(g)}</span><span class="sp"></span>${steps}${LOC.mi!=null||LOC.sel!=null?'<button class="btn small" data-act="unsel">やめる</button>':''}${my?'<button class="btn small endb" data-act="end">ターン終了</button>':''}</div>`)}
+    ${boardHTML(g,me,g.me>=0,`<div class="bar act"><span class="hint">${hint(g)}</span><span class="sp"></span>${steps}${LOC.mi!=null||LOC.sel!=null||LOC.pull!=null?'<button class="btn small" data-act="unsel">やめる</button>':''}${my?'<button class="btn small endb" data-act="end">ターン終了</button>':''}</div>`)}
     <div class="card" style="margin-top:10px;padding:10px"><div class="row" style="justify-content:space-between"><b>記録</b><button class="btn small" data-act="deck">やたやたデッキの一覧</button></div><div class="log">${g.log.map(l=>`<div>${esc(l)}</div>`).join('')}</div></div>`;}
 function vPick(){const g=V.g;if(g.me<0)return '<div class="card">選んでいます…</div>';const O=V.opt;
   if(g.ready[g.me])return `<section class="card"><h2>選びました</h2><div class="hand">${g.hand.map(k=>cardHTML(k)).join('')}</div><p class="sub">相手が選び終わるのを待っています…</p></section>`;
@@ -515,14 +520,14 @@ function onAct(b){const a=b.dataset.act,g=V&&V.g;
   else if(a==='copylink')copy(roomLink(),'参加リンクをコピーしました');
   else if(a==='pk'){const i=+b.dataset.i,j=LOC.picks.indexOf(i);if(j>=0)LOC.picks.splice(j,1);else if(LOC.picks.length<V.opt.pick)LOC.picks.push(i);render();}
   else if(a==='pickok'){send({t:'pick',idx:LOC.picks.slice()});}
-  else if(a==='mkt'){LOC.sel=null;const mi=+b.dataset.mi;LOC.mi=LOC.mi===mi?null:mi;render();}
+  else if(a==='mkt'){LOC.sel=null;LOC.pull=null;const mi=+b.dataset.mi;LOC.mi=LOC.mi===mi?null:mi;render();}
   else if(a==='lane'){const li=+b.dataset.li,br=b.dataset.br==null?null:+b.dataset.br;
-    if(LOC.mi!=null){const mi=LOC.mi;LOC.mi=null;send({t:'take',mi,li,br});}else if(LOC.sel!=null){const hi=LOC.sel;LOC.sel=null;send({t:'card',hi,li,br});}}
-  else if(a==='olane'){if(LOC.sel!=null){const hi=LOC.sel;LOC.sel=null;send({t:'card',hi,li:+b.dataset.li});}}
-  else if(a==='hand'){if(!g||g.turn!==g.me||V.phase!=='play')return;const hi=+b.dataset.hi,E=EF[g.hand[hi]];LOC.mi=null;if(g.rdy[hi]>g.myt){toast(`休み中です（${cdText(g,hi)||'次の番から'}）`);return;}if(E.c>g.en){toast(`エネルギーが足りません（コスト ${E.c}）`);return;}
+    if(LOC.mi!=null){const mi=LOC.mi;LOC.mi=null;send({t:'take',mi,li,br});}else if(LOC.pull!=null){const P=LOC.pull;LOC.pull=null;LOC.sel=null;send({t:'card',hi:P.hi,li:P.li,li2:li,br});}else if(LOC.sel!=null){const hi=LOC.sel;LOC.sel=null;send({t:'card',hi,li,br});}}
+  else if(a==='olane'){if(LOC.sel!=null){const hi=LOC.sel,li=+b.dataset.li;if(V.g.hand[hi]==='pull'){LOC.pull={hi,li};render();return;}LOC.sel=null;send({t:'card',hi,li});}}
+  else if(a==='hand'){if(!g||g.turn!==g.me||V.phase!=='play')return;const hi=+b.dataset.hi,E=EF[g.hand[hi]];LOC.mi=null;LOC.pull=null;if(g.rdy[hi]>g.myt){toast(`休み中です（${cdText(g,hi)||'次の番から'}）`);return;}if(E.c>g.en){toast(`エネルギーが足りません（コスト ${E.c}）`);return;}
     if(E.tgt==='none'){if(LOC.sel===hi){LOC.sel=null;send({t:'card',hi});}else{LOC.sel=hi;render();toast(`もう一度押すと「${E.nm}」を使います`);}return;}LOC.sel=LOC.sel===hi?null:hi;render();}
   else if(a==='tip'){LOC.tips.push(b.dataset.k);render();}
-  else if(a==='unsel'){LOC.mi=null;LOC.sel=null;render();}
+  else if(a==='unsel'){LOC.mi=null;LOC.sel=null;LOC.pull=null;render();}
   else if(a==='burst'){LOC.mi=null;LOC.sel=null;send({t:'burst',li:+b.dataset.li});}
   else if(a==='end'){LOC.mi=null;LOC.sel=null;send({t:'end'});}
   else if(['start','again','lobby'].includes(a))send({t:a});}
@@ -533,7 +538,7 @@ document.addEventListener('pointerdown',e=>{const c=lpCard(e.target);if(!c)retur
 document.addEventListener('contextmenu',e=>{const c=lpCard(e.target);if(!c)return;e.preventDefault();clearTimeout(LP);LPdone=false;LOC.zoom=c.dataset.k;render();});
 document.addEventListener('click',e=>{if(LPdone){LPdone=false;e.preventDefault();return;}const b=e.target.closest('[data-act]');if(!b||b.disabled)return;if((b.dataset.act==='close'||b.dataset.act==='unzoom')&&e.target.closest('[data-stop]')&&!e.target.closest('button'))return;onAct(b);});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tk[data-act]')){e.preventDefault();onAct(e.target);return;}
-  if(e.key==='Escape'){if(LOC.zoom){LOC.zoom=null;render();return;}LOC.deck=false;LOC.mi=null;LOC.sel=null;render();return;}
+  if(e.key==='Escape'){if(LOC.zoom){LOC.zoom=null;render();return;}LOC.deck=false;LOC.mi=null;LOC.sel=null;LOC.pull=null;render();return;}
   if(e.key==='Enter'&&!e.isComposing&&e.target.id==='code'){e.preventDefault();saveName();joinRoom(e.target.value);}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='name'){saveName();return;}if(t.dataset&&t.dataset.opt)send({t:'opt',k:t.dataset.opt,v:t.value});});
 (function(){let j=null;try{j=sessionStorage.getItem('cc-joined');}catch(e){}const room=new URLSearchParams(location.search).get('room');
