@@ -45,7 +45,7 @@ header.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .btn.wide{width:100%}
 .btn.small{min-height:44px;padding:6px 14px;font-size:13px}
 button:focus-visible,input:focus-visible{outline:2px solid var(--p);outline-offset:2px}
-.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 14px}
+.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 14px}
 .lv button{min-height:52px;border:1.5px solid var(--rule);background:var(--bg);border-radius:12px;cursor:pointer;font-weight:700;line-height:1.25;padding:4px}
 .lv button small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
 .lv button[aria-pressed=true]{border-color:var(--p);background:var(--p-soft);box-shadow:0 0 0 1px var(--p) inset}
@@ -99,14 +99,14 @@ ol.rules li+li{margin-top:4px}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>あらわれ<span class="pa">漢字</span></h1><small>v2 試作</small></div>
+    <div class="logo"><h1>あらわれ<span class="pa">漢字</span></h1><small>v3 試作</small></div>
     <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
   </header>
   <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
 </div>
 <script>
 {
-const VER=2;
+const VER=3;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -120,7 +120,12 @@ const MODES={
   rand:{nm:'ばらばらの画',d:'でたらめな順に、1画ずつ書かれる',per:1.3},
   zoom:{nm:'ズームアウト',d:'どこかを大きく写したところから、引いていく',T:16}};
 const MKEYS=Object.keys(MODES);
-const LEVELS=[{id:'12',nm:'1・2年',g:[1,2]},{id:'34',nm:'3・4年',g:[3,4]},{id:'56',nm:'5・6年',g:[5,6]},{id:'all',nm:'ぜんぶ',g:[1,2,3,4,5,6]}];
+// g=7 は中学で習う常用漢字（kanji_chu.json、選んだときに読みこむ）
+const LEVELS=[{id:'12',nm:'小1・2',g:[1,2]},{id:'34',nm:'小3・4',g:[3,4]},{id:'56',nm:'小5・6',g:[5,6]},{id:'all',nm:'小学ぜんぶ',g:[1,2,3,4,5,6]},{id:'chu',nm:'中学',g:[7],n:1110},{id:'jo',nm:'常用ぜんぶ',g:[1,2,3,4,5,6,7],n:2136}];
+let CHU=false;
+function setPools(){const ks=Object.keys(KJ);for(const l of LEVELS)POOL[l.id]=ks.filter(k=>l.g.includes(KJ[k].g));}
+const needChu=lv=>LEVELS.find(l=>l.id===lv).g.includes(7);
+async function loadChu(){if(CHU)return;const d=await (await fetch('kanji_chu.json')).json();Object.assign(KJ,d);CHU=true;setPools();}
 const NQ=10;
 let KJ=null,POOL={},LV=store.get('aw-lv')||'12',G=null,RAF=0;
 
@@ -158,14 +163,19 @@ const kata2hira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)
 const norm=s=>kata2hira(String(s).trim().replace(/[\s　]/g,''));
 function check(v,final){if(!G||G.phase!=='play'||performance.now()<G.lock)return;const a=norm(v);if(!a)return;
   const ys=KJ[G.q.k].y;
-  if(ys.includes(a)){correct(a);return;}
+  clearTimeout(WT);
+  if(ys.includes(a)){
+    // 「つく」と打った時点で「つくる」の途中かもしれないので、もっと長い読みがあれば少し待つ（Enter ならすぐ）
+    if(!final&&ys.some(y=>y.length>a.length&&y.startsWith(a))){const q=G.q;WT=setTimeout(()=>{if(G&&G.q===q&&norm($('#ans').value)===a)correct(a);},650);return;}
+    correct(a);return;}
   if(final)wrong(a);}
+let WT=0;
 function correct(a){const now=performance.now(),q=G.q;G.log.push({k:q.k,m:q.m,t:now-G.qs,a});flash('ok',`${q.k}　${a}`);G.i++;$('#ans').value='';
   if(G.i>=NQ){G.phase='done';G.total=now-G.start;cancelAnimationFrame(RAF);setTimeout(viewResult,550);return;}
   G.q=newQ(G.ms[G.i],G.used);G.qs=now;G.lastMiss=null;updHud();}
 function wrong(a,skip){const q=G.q;G.skipped.push(q.k);G.lastMiss={k:q.k,a};const inp=$('#ans');inp.value='';
   if(!skip){inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');flash('ng','ちがいます');}
-  G.lock=performance.now()+(skip?250:900);G.q=newQ(q.m,G.used);updHud();}
+  const lk=skip?250:900;G.lock=performance.now()+lk;setTimeout(()=>{const i=$('#ans');if(G&&i&&i.value)check(i.value,false);},lk+30);G.q=newQ(q.m,G.used);updHud();}
 let FT=0;function flash(kind,txt){const f=$('#flash');if(!f)return;f.className='flash '+kind+' on';f.textContent=txt;clearTimeout(FT);FT=setTimeout(()=>f.classList.remove('on'),kind==='ok'?420:700);}
 
 // ===== 画面 =====
@@ -175,8 +185,8 @@ function viewHome(){G=null;cancelAnimationFrame(RAF);$('#homeb').hidden=true;con
   <section class="card">
     <h2>少しずつあらわれる漢字の、読みを当てる</h2>
     <p class="sub" style="margin:0 0 10px">10問を早く走り切った人の勝ち。1問ずつ止まらず、当てたらすぐ次へ進みます。</p>
-    <div class="sub">漢字の範囲（小学校で習う年）</div>
-    <div class="lv" role="group" aria-label="漢字の範囲">${LEVELS.map(l=>`<button data-act="lv" data-lv="${l.id}" aria-pressed="${LV===l.id}">${l.nm}<small>${POOL[l.id].length}字</small></button>`).join('')}</div>
+    <div class="sub">漢字の範囲（習う学年。「常用ぜんぶ」は常用漢字2136字）</div>
+    <div class="lv" role="group" aria-label="漢字の範囲">${LEVELS.map(l=>`<button data-act="lv" data-lv="${l.id}" aria-pressed="${LV===l.id}">${l.nm}<small>${(l.n&&!CHU)?l.n:POOL[l.id].length}字</small></button>`).join('')}</div>
     <button class="btn primary wide" data-act="start" style="min-height:52px;font-size:17px">よーいドン</button>
     <div class="best">${best[LV]?`この範囲のいちばん速い記録：<b>${fmt(best[LV])}</b> 秒`:'この範囲の記録はまだありません'}</div>
   </section>
@@ -226,8 +236,8 @@ function viewResult(){const best=store.get('aw-best')||{},rec=!best[LV]||G.total
 
 // ===== 操作 =====
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='lv'){LV=b.dataset.lv;store.set('aw-lv',LV);viewHome();}
-  else if(a==='start'){startRace();}
+  if(a==='lv'){LV=b.dataset.lv;store.set('aw-lv',LV);viewHome();if(needChu(LV)&&!CHU)loadChu().then(()=>{if(!G)viewHome();}).catch(()=>{});}
+  else if(a==='start'){if(needChu(LV)&&!CHU){b.disabled=true;b.textContent='中学の漢字を読みこみ中…';loadChu().then(startRace).catch(()=>{b.disabled=false;b.textContent='読みこめませんでした。もう一度押す';});}else startRace();}
   else if(a==='home'){viewHome();}
   else if(a==='skip'){if(G&&G.phase==='play'&&performance.now()>=G.lock){wrong('',true);$('#ans').focus();}}});
 document.addEventListener('submit',e=>{if(e.target.id!=='af')return;e.preventDefault();check($('#ans').value,true);$('#ans').focus();});
@@ -237,7 +247,7 @@ document.addEventListener('compositionend',e=>{if(e.target.id==='ans')setTimeout
 addEventListener('resize',()=>{const c=$('#kc');if(c){const r=c.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);c.width=c.height=Math.round(r.width*dpr);}});
 
 window.__ans=()=>G&&G.q&&KJ[G.q.k].y[0];
-fetch('kanji.json').then(r=>r.json()).then(d=>{KJ=d;const ks=Object.keys(d);for(const l of LEVELS)POOL[l.id]=ks.filter(k=>l.g.includes(d[k].g));if(!POOL[LV])LV='12';viewHome();})
+fetch('kanji.json').then(r=>r.json()).then(d=>{KJ=d;setPools();if(!POOL[LV])LV='12';viewHome();if(needChu(LV))loadChu().then(()=>{if(!G)viewHome();}).catch(()=>{});})
   .catch(()=>{$('#app').innerHTML='<section class="card"><h2>漢字のデータを読みこめませんでした</h2><p class="sub">通信の調子を確かめて、ページを読みこみ直してください。</p><button class="btn primary" onclick="location.reload()">読みこみ直す</button></section>';});
 }
 </script>
