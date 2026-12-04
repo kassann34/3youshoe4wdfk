@@ -99,14 +99,14 @@ ol.rules li+li{margin-top:4px}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>あらわれ<span class="pa">漢字</span></h1><small>v4 試作</small></div>
+    <div class="logo"><h1>あらわれ<span class="pa">漢字</span></h1><small>v5 試作</small></div>
     <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
   </header>
   <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
 </div>
 <script>
 {
-const VER=4;
+const VER=5;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
