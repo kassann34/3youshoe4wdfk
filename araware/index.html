@@ -99,14 +99,14 @@ ol.rules li+li{margin-top:4px}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>あらわれ<span class="pa">漢字</span></h1><small>v3 試作</small></div>
+    <div class="logo"><h1>あらわれ<span class="pa">漢字</span></h1><small>v4 試作</small></div>
     <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
   </header>
   <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
 </div>
 <script>
 {
-const VER=3;
+const VER=4;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -154,7 +154,7 @@ const durOf=q=>MODES[q.m].T||MODES[q.m].per*KJ[q.k].s.length;
 function newQ(m,used){const pool=POOL[LV].filter(k=>!used.has(k));const k=pool[Math.floor(Math.random()*pool.length)];used.add(k);
   const q={k,m,t0:performance.now()};if(m==='rand')q.ord=shuffle([...Array(KJ[k].s.length).keys()]);if(m==='zoom')Object.assign(q,zoomStart(k));return q;}
 function startRace(){const used=new Set(),ms=[];while(ms.length<NQ)ms.push(...shuffle(MKEYS.slice()));ms.length=NQ;
-  G={used,ms,i:0,q:null,start:0,log:[],skipped:[],lock:0,lastMiss:null,phase:'count'};
+  G={used,ms,i:0,q:null,start:0,log:[],skipped:[],lock:0,lastMiss:null,phase:'count',free:0,fx:null};
   $('#homeb').hidden=false;viewPlay();countdown(()=>{G.phase='play';G.start=performance.now();G.q=newQ(G.ms[0],G.used);G.qs=G.start;loop();$('#ans').focus();});}
 function countdown(done){const el=document.createElement('div');el.className='count';document.body.appendChild(el);let n=3;const tick=()=>{if(!G){el.remove();return;}if(n===0){el.remove();done();return;}el.textContent=n;n--;setTimeout(tick,650);};tick();}
 
@@ -170,12 +170,25 @@ function check(v,final){if(!G||G.phase!=='play'||performance.now()<G.lock)return
     correct(a);return;}
   if(final)wrong(a);}
 let WT=0;
-function correct(a){const now=performance.now(),q=G.q;G.log.push({k:q.k,m:q.m,t:now-G.qs,a});flash('ok',`${q.k}　${a}`);G.i++;$('#ans').value='';
-  if(G.i>=NQ){G.phase='done';G.total=now-G.start;cancelAnimationFrame(RAF);setTimeout(viewResult,550);return;}
-  G.q=newQ(G.ms[G.i],G.used);G.qs=now;G.lastMiss=null;updHud();}
-function wrong(a,skip){const q=G.q;G.skipped.push(q.k);G.lastMiss={k:q.k,a};const inp=$('#ans');inp.value='';
-  if(!skip){inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');flash('ng','ちがいます');}
-  const lk=skip?250:900;G.lock=performance.now()+lk;setTimeout(()=>{const i=$('#ans');if(G&&i&&i.value)check(i.value,false);},lk+30);G.q=newQ(q.m,G.used);updHud();}
+// 答えた瞬間：残りを早回し → ○か×のハンコ → 次の問題。正解の演出の時間はタイムに入れない
+const FF=.38,ST=.2,HOLD=.42;
+function startFx(kind,a,done){const now=performance.now(),q=G.q;G.fx={kind,a,q,t0:now,p0:Math.min(1,(now-q.t0)/1000/durOf(q)),done};G.lock=now+(FF+ST+HOLD)*1000;$('#ans').value='';}
+function correct(a){const now=performance.now(),q=G.q;G.log.push({k:q.k,m:q.m,t:now-G.qs,a});G.i++;
+  if(G.i>=NQ)G.total=now-G.start-G.free;
+  startFx('ok',a,()=>{const d=(FF+ST+HOLD)*1000;G.free+=d;
+    if(G.i>=NQ){G.phase='done';cancelAnimationFrame(RAF);viewResult();return;}
+    G.q=newQ(G.ms[G.i],G.used);G.qs=performance.now();G.lastMiss=null;updHud();});updHud();}
+function wrong(a,skip){const q=G.q;G.skipped.push(q.k);G.lastMiss={k:q.k,a};const inp=$('#ans');
+  if(!skip){inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');}
+  startFx(skip?'skip':'ng',a,()=>{G.q=newQ(q.m,G.used);updHud();const i=$('#ans');if(i&&i.value)check(i.value,false);});updHud();}
+// ハンコ：○は朱色、×は藍色。少し傾けて、大きいところからポンと押す
+function stamp(c,kind,t){if(kind==='skip')return;const g=c.getContext('2d'),S=c.width,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const e=reduce?1:1-(1-t)**3,sc=reduce?1:1.55-.55*e+(t>=1?0:.06*Math.sin(t*Math.PI));
+  g.save();g.translate(S/2,S/2);g.rotate(kind==='ok'?-.14:.1);g.scale(sc,sc);g.globalAlpha=.88*Math.min(1,t*1.6+.2);
+  g.strokeStyle=kind==='ok'?'#d83a2a':'#2f55b8';g.lineCap='round';
+  if(kind==='ok'){g.lineWidth=S*.075;g.beginPath();g.arc(0,0,S*.33,0,Math.PI*2);g.stroke();g.globalAlpha*=.5;g.lineWidth=S*.012;g.beginPath();g.arc(0,0,S*.395,0,Math.PI*2);g.stroke();}
+  else{g.lineWidth=S*.085;const r=S*.3;g.beginPath();g.moveTo(-r,-r);g.lineTo(r,r);g.moveTo(r,-r);g.lineTo(-r,r);g.stroke();}
+  g.restore();}
 let FT=0;function flash(kind,txt){const f=$('#flash');if(!f)return;f.className='flash '+kind+' on';f.textContent=txt;clearTimeout(FT);FT=setTimeout(()=>f.classList.remove('on'),kind==='ok'?420:700);}
 
 // ===== 画面 =====
@@ -218,11 +231,14 @@ function viewPlay(){$('#app').innerHTML=`
   </div>`;
   const c=$('#kc'),r=c.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);c.width=c.height=Math.round(r.width*dpr);updHud();}
 function updHud(){if(!G)return;const d=$('#dots');if(d)d.innerHTML=Array.from({length:NQ},(_,i)=>`<i class="${i<G.i?'done':i===G.i?'now':''}"></i>`).join('');
-  const t=$('#mtag');if(t&&G.q)t.textContent=`${G.i+1}問目・${MODES[G.q.m].nm}`;
-  const m=$('#miss');if(m)m.innerHTML=G.lastMiss?`さっきの漢字は <b>${esc(G.lastMiss.k)}</b>（${esc(KJ[G.lastMiss.k].y.slice(0,4).join('・'))}）`:'';}
-function loop(){if(!G||G.phase!=='play')return;const now=performance.now(),q=G.q;const c=$('#kc');
-  if(c&&q){const p=Math.min(1,(now-q.t0)/1000/durOf(q));render(c,q,p);}
-  const ck=$('#clock');if(ck)ck.textContent=fmt(now-G.start);RAF=requestAnimationFrame(loop);}
+  const t=$('#mtag'),tq=G.fx?G.fx.q:G.q;if(t&&tq)t.textContent=`${G.fx&&G.fx.kind==='ok'?G.i:G.i+1}問目・${MODES[tq.m].nm}`;
+  const m=$('#miss');if(m&&G.fx&&G.fx.kind==='ok'){m.innerHTML=`<b>${esc(G.fx.q.k)}</b>　${esc(G.fx.a)}`;}else if(m)m.innerHTML=G.lastMiss?`さっきの漢字は <b>${esc(G.lastMiss.k)}</b>（${esc(KJ[G.lastMiss.k].y.slice(0,4).join('・'))}）`:'';}
+function loop(){if(!G||G.phase!=='play')return;const now=performance.now(),q=G.q;const c=$('#kc');let clk=now-G.start-G.free;
+  if(G.fx){const f=G.fx,e=(now-f.t0)/1000;if(c){render(c,f.q,f.p0+(1-f.p0)*Math.min(1,e/FF));if(e>FF)stamp(c,f.kind,Math.min(1,(e-FF)/ST));}
+    if(f.kind==='ok')clk=f.t0-G.start-G.free;
+    if(e>=FF+ST+HOLD){G.fx=null;f.done();if(!G||G.phase!=='play')return;}}
+  else if(c&&q){const p=Math.min(1,(now-q.t0)/1000/durOf(q));render(c,q,p);}
+  const ck=$('#clock');if(ck)ck.textContent=fmt(clk);RAF=requestAnimationFrame(loop);}
 function viewResult(){const best=store.get('aw-best')||{},rec=!best[LV]||G.total<best[LV];if(rec){best[LV]=Math.round(G.total);store.set('aw-best',best);}
   $('#homeb').hidden=true;const lv=LEVELS.find(l=>l.id===LV);
   $('#app').innerHTML=`<section class="card">
