@@ -99,14 +99,14 @@ ol.rules li+li{margin-top:4px}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>あらわれ<span class="pa">漢字</span></h1><small>v5 試作</small></div>
+    <div class="logo"><h1>あらわれ<span class="pa">漢字</span></h1><small>v6 試作</small></div>
     <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
   </header>
   <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
 </div>
 <script>
 {
-const VER=5;
+const VER=6;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -116,9 +116,10 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 // ===== 出し方 =====
 // p は 0→1。時間がたつほど見えてくる
 const MODES={
-  mosaic:{nm:'モザイク',d:'粗いモザイクが、だんだん細かくなる',T:20},
+  mosaic:{nm:'モザイク',d:'粗いモザイクが、だんだん細かくなる',T:12},
   rand:{nm:'ばらばらの画',d:'でたらめな順に、1画ずつ書かれる',per:1.3},
-  zoom:{nm:'ズームアウト',d:'どこかを大きく写したところから、引いていく',T:16}};
+  zoom:{nm:'ズームアウト',d:'どこかを大きく写したところから、引いていく',T:16},
+  jig:{nm:'ジグソー',d:'4×4のピースが、1枚ずつはまっていく',per:.75,n:16}};
 const MKEYS=Object.keys(MODES);
 // g=7 は中学で習う常用漢字（kanji_chu.json、選んだときに読みこむ）
 const LEVELS=[{id:'12',nm:'小1・2',g:[1,2]},{id:'34',nm:'小3・4',g:[3,4]},{id:'56',nm:'小5・6',g:[5,6]},{id:'all',nm:'小学ぜんぶ',g:[1,2,3,4,5,6]},{id:'chu',nm:'中学',g:[7],n:1110},{id:'jo',nm:'常用ぜんぶ',g:[1,2,3,4,5,6,7],n:2136}];
@@ -133,6 +134,22 @@ let KJ=null,POOL={},LV=store.get('aw-lv')||'12',G=null,RAF=0;
 const P2={};const path=d=>P2[d]||(P2[d]=new Path2D(d));
 function drawStrokes(g,k,list,S){g.save();g.scale(S/109,S/109);g.lineWidth=3.6;g.lineCap='round';g.lineJoin='round';for(const i of list)g.stroke(path(KJ[k].s[i]));g.restore();}
 const off=document.createElement('canvas'),og=off.getContext('2d');
+// ===== ジグソー =====
+const JN=4;
+function jigInit(q){q.ord=shuffle([...Array(JN*JN).keys()]);q.h=[...Array(JN*(JN-1))].map(()=>Math.random()<.5?1:-1);q.v=[...Array(JN*(JN-1))].map(()=>Math.random()<.5?1:-1);q.dir=q.ord.map(()=>Math.random()*Math.PI*2);}
+// ひとつの辺（a→b）に出っぱり／へこみをつける。s=0 なら外周のまっすぐな辺
+function edge(P,ax,ay,bx,by,s){if(!s){P.lineTo(bx,by);return;}const dx=bx-ax,dy=by-ay,nx=-dy*s,ny=dx*s,L=(t,n)=>[ax+dx*t+nx*n,ay+dy*t+ny*n];
+  P.lineTo(...L(.36,0));P.bezierCurveTo(...L(.42,0),...L(.30,.24),...L(.5,.25));P.bezierCurveTo(...L(.70,.24),...L(.58,0),...L(.64,0));P.lineTo(bx,by);}
+function piecePath(q,i,j,x0,y0,c){const P=new Path2D(),X=x0+j*c,Y=y0+i*c;
+  const top=i?-q.h[(i-1)*JN+j]:0,bot=i<JN-1?q.h[i*JN+j]:0,left=j?-q.v[(j-1)*JN+i]:0,right=j<JN-1?q.v[j*JN+i]:0;
+  P.moveTo(X,Y);edge(P,X,Y,X+c,Y,top);edge(P,X+c,Y,X+c,Y+c,right);edge(P,X+c,Y+c,X,Y+c,bot);edge(P,X,Y+c,X,Y,left);P.closePath();return P;}
+function drawJig(g,q,p,S,pad,inner,ink){const c=inner/JN,N=JN*JN,f=p*N,shown=Math.min(N,Math.floor(f)+1),all=[...Array(KJ[q.k].s.length).keys()];
+  g.save();g.setLineDash([3,4]);g.lineWidth=1;g.strokeStyle=css('--rule')||'#ddd';for(let i=0;i<JN;i++)for(let j=0;j<JN;j++)g.stroke(piecePath(q,i,j,pad,pad,c));g.restore();
+  for(let n=0;n<shown;n++){const id=q.ord[n],i=Math.floor(id/JN),j=id%JN,P=piecePath(q,i,j,pad,pad,c);
+    let t=n===shown-1&&p<1?Math.min(1,(f-n)*2.2):1;const e=1-(1-t)**3,off=(1-e)*c*1.1;
+    g.save();g.globalAlpha=Math.min(1,.25+t);g.translate(Math.cos(q.dir[n])*off,Math.sin(q.dir[n])*off);
+    g.save();g.clip(P);g.fillStyle=css('--p-soft')||'#eee';g.globalAlpha*=.55;g.fillRect(0,0,S,S);g.globalAlpha=Math.min(1,.25+t);g.translate(pad,pad);g.strokeStyle=ink;drawStrokes(g,q.k,all,inner);g.restore();
+    g.lineWidth=Math.max(1,S/300);g.strokeStyle=css('--p')||'#888';g.globalAlpha*=.5;g.stroke(P);g.restore();}}
 function render(c,q,p){const g=c.getContext('2d'),S=c.width,ink=css('--inkc')||'#222';g.clearRect(0,0,S,S);g.strokeStyle=ink;g.fillStyle=ink;
   const k=q.k,n=KJ[k].s.length,all=[...Array(n).keys()],pad=S*.06,inner=S-pad*2;
   if(q.m==='mosaic'){
@@ -141,6 +158,7 @@ function render(c,q,p){const g=c.getContext('2d'),S=c.width,ink=css('--inkc')||'
     g.imageSmoothingEnabled=false;g.drawImage(off,pad,pad,inner,inner);g.imageSmoothingEnabled=true;return;}
   if(q.m==='rev'||q.m==='rand'){const shown=Math.min(n,Math.floor(p*n+1e-9)+1);const ord=q.m==='rev'?all.slice().reverse():q.ord;
     g.save();g.translate(pad,pad);drawStrokes(g,k,ord.slice(0,shown),inner);g.restore();return;}
+  if(q.m==='jig'){drawJig(g,q,p,S,pad,inner,ink);return;}
   if(q.m==='zoom'){const e=1-(1-p)**2,z=q.z0**(1-e),cx=q.cx+(54.5-q.cx)*e,cy=q.cy+(54.5-q.cy)*e;
     g.save();g.translate(S/2,S/2);g.scale(z*inner/109,z*inner/109);g.translate(-cx,-cy);g.lineWidth=3.6;g.lineCap='round';g.lineJoin='round';for(const i of all)g.stroke(path(KJ[k].s[i]));g.restore();}}
 // ズームの始まり：ある画のまんなかあたり
@@ -148,11 +166,11 @@ function zoomStart(k){const svg=KJ[k].s,d=svg[Math.floor(Math.random()*svg.lengt
   // 画の最初の点（M x,y）と、ほかの点の平均の間
   const x=nums[0],y=nums[1];return {cx:Math.min(95,Math.max(14,x+rand(-6,6))),cy:Math.min(95,Math.max(14,y+rand(-6,6))),z0:rand(5,7)};}
 const rand=(a,b)=>a+Math.random()*(b-a);
-const durOf=q=>MODES[q.m].T||MODES[q.m].per*KJ[q.k].s.length;
+const durOf=q=>MODES[q.m].T||MODES[q.m].per*(MODES[q.m].n||KJ[q.k].s.length);
 
 // ===== 問題 =====
 function newQ(m,used){const pool=POOL[LV].filter(k=>!used.has(k));const k=pool[Math.floor(Math.random()*pool.length)];used.add(k);
-  const q={k,m,t0:performance.now()};if(m==='rand')q.ord=shuffle([...Array(KJ[k].s.length).keys()]);if(m==='zoom')Object.assign(q,zoomStart(k));return q;}
+  const q={k,m,t0:performance.now()};if(m==='rand')q.ord=shuffle([...Array(KJ[k].s.length).keys()]);if(m==='zoom')Object.assign(q,zoomStart(k));if(m==='jig')jigInit(q);return q;}
 function startRace(){const used=new Set(),ms=[];while(ms.length<NQ)ms.push(...shuffle(MKEYS.slice()));ms.length=NQ;
   G={used,ms,i:0,q:null,start:0,log:[],skipped:[],lock:0,lastMiss:null,phase:'count',free:0,fx:null};
   $('#homeb').hidden=false;viewPlay();countdown(()=>{G.phase='play';G.start=performance.now();G.q=newQ(G.ms[0],G.used);G.qs=G.start;loop();$('#ans').focus();});}
@@ -219,7 +237,7 @@ function viewHome(){G=null;cancelAnimationFrame(RAF);$('#homeb').hidden=true;con
   </section>`;
   demo();}
 // あらわれ方の見本（ゆっくり回る）
-function demo(){const cs=[...document.querySelectorAll('canvas[data-demo]')];if(!cs.length)return;const qs={};cs.forEach(c=>{const m=c.dataset.demo,k='森';const q={k,m};if(m==='rand')q.ord=shuffle([...Array(KJ[k].s.length).keys()]);if(m==='zoom')Object.assign(q,{cx:30,cy:70,z0:5});qs[m]=q;});
+function demo(){const cs=[...document.querySelectorAll('canvas[data-demo]')];if(!cs.length)return;const qs={};cs.forEach(c=>{const m=c.dataset.demo,k='森';const q={k,m};if(m==='rand')q.ord=shuffle([...Array(KJ[k].s.length).keys()]);if(m==='zoom')Object.assign(q,{cx:30,cy:70,z0:5});if(m==='jig')jigInit(q);qs[m]=q;});
   const t0=performance.now(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const f=()=>{if(G||!document.querySelector('canvas[data-demo]'))return;const t=(performance.now()-t0)/1000;cs.forEach(c=>{const p=reduce?.55:((t%5)/4);render(c,qs[c.dataset.demo],Math.min(1,p));});if(!reduce)RAF=requestAnimationFrame(f);};f();}
 function viewPlay(){$('#app').innerHTML=`
