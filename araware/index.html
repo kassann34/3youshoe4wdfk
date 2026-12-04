@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>あらわれ漢字</title>
+<meta name="description" content="モザイクや書き順の逆から、少しずつあらわれる漢字の読みを打って、10問を走り切るレース">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: 一列。ゲーム中は、上に進みぐあいとタイム、まんなかに漢字のマス、すぐ下に読みの欄（スマホのキーボードが出ても見える高さ） */
+:root{
+  --bg:#f3f1ec; --surface:#fffefb; --ink:#23211d; --muted:#736c63; --rule:#e2ddd4;
+  --p:#8a4bc4; --p-soft:#efe4f8; --accent:#23211d; --accent-ink:#fffefb; --ok:#2f8f4e; --ng:#b3412f;
+  --box:#ffffff; --inkc:#23211d; --shadow:0 2px 0 rgba(35,33,29,.07);
+  --font:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151513; --surface:#201f1c; --ink:#efece6; --muted:#a59f95; --rule:#36332e;
+  --p:#c39af0; --p-soft:#2e2140; --accent:#efece6; --accent-ink:#151513; --ok:#5ccf80; --ng:#ff8a73;
+  --box:#2a2925; --inkc:#f4f1ea; --shadow:0 2px 0 rgba(0,0,0,.3);
+}}
+:root[data-theme="dark"]{
+  --bg:#151513; --surface:#201f1c; --ink:#efece6; --muted:#a59f95; --rule:#36332e;
+  --p:#c39af0; --p-soft:#2e2140; --accent:#efece6; --accent-ink:#151513; --ok:#5ccf80; --ng:#ff8a73;
+  --box:#2a2925; --inkc:#f4f1ea; --shadow:0 2px 0 rgba(0,0,0,.3);
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-weight:500;line-height:1.6;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:16px 16px 60px}
+header.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.logo{display:flex;align-items:baseline;gap:8px;margin-right:auto;flex-wrap:wrap}
+.logo h1{margin:0;font-size:26px;font-weight:800;letter-spacing:.04em}
+.logo h1 .pa{color:var(--p)}
+.logo small{color:var(--muted);font-size:12px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 10px;font-size:17px}
+.sub{color:var(--muted);font-size:13px}
+.btn{border:1.5px solid var(--rule);background:var(--surface);border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;min-height:44px}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.wide{width:100%}
+.btn.small{min-height:44px;padding:6px 14px;font-size:13px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 14px}
+.lv button{min-height:52px;border:1.5px solid var(--rule);background:var(--bg);border-radius:12px;cursor:pointer;font-weight:700;line-height:1.25;padding:4px}
+.lv button small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.lv button[aria-pressed=true]{border-color:var(--p);background:var(--p-soft);box-shadow:0 0 0 1px var(--p) inset}
+.best{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
+.modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.modes li{display:flex;gap:10px;align-items:center;border:1px solid var(--rule);border-radius:12px;padding:8px 10px;background:var(--bg);font-size:13px;line-height:1.4}
+.modes canvas{width:48px;height:48px;flex:none;border-radius:8px;background:var(--box);border:1px solid var(--rule)}
+.modes b{display:block;font-size:14px}
+ol.rules{margin:0;padding-left:1.3em;font-size:14px}
+ol.rules li+li{margin-top:4px}
+.credit{font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px}
+.credit a{color:inherit}
+/* ゲーム中 */
+.hud{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.dots{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--rule);background:var(--surface)}
+.dots i.done{background:var(--p);border-color:var(--p)}
+.dots i.now{border-color:var(--p);box-shadow:0 0 0 2px var(--p-soft)}
+.clock{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap}
+.stage{display:flex;flex-direction:column;align-items:center;gap:10px}
+.boxw{position:relative;width:min(84vw,340px);aspect-ratio:1}
+#kc{width:100%;height:100%;display:block;border-radius:14px;background:var(--box);border:1.5px solid var(--rule)}
+.mtag{position:absolute;left:10px;top:8px;font-size:12px;font-weight:700;color:var(--muted);background:var(--surface);border:1px solid var(--rule);border-radius:999px;padding:1px 10px}
+.flash{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;border-radius:14px;font-weight:800;font-size:20px;pointer-events:none;opacity:0;transition:opacity .15s}
+.flash.on{opacity:1}
+.flash.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.flash.ng{background:color-mix(in srgb,var(--ng) 14%,transparent);color:var(--ng)}
+.ansrow{display:flex;gap:8px;width:min(84vw,340px)}
+.ansrow input{flex:1;min-width:0;font-size:22px;text-align:center;padding:6px 10px;border:1.5px solid var(--rule);background:var(--surface);border-radius:12px;min-height:48px}
+.ansrow input.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.under{display:flex;justify-content:space-between;align-items:center;width:min(84vw,340px);gap:8px}
+.miss{font-size:13px;color:var(--muted);min-height:1.6em}
+.miss b{color:var(--ink);font-size:16px}
+.count{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:96px;font-weight:800;background:color-mix(in srgb,var(--bg) 80%,transparent);z-index:10}
+/* 結果 */
+.total{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.newrec{color:var(--p);font-weight:800}
+.rl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.rl li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--rule);border-radius:12px;padding:6px 10px;background:var(--bg)}
+.rl .k{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:36px;line-height:1;text-align:center}
+.rl .y{font-size:13px;color:var(--muted);line-height:1.4}
+.rl .y b{color:var(--ink);font-size:15px}
+.rl .t{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;text-align:right}
+.rl .t small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.skipped{font-size:13px;color:var(--muted);margin-top:10px}
+.skipped span{display:inline-block;margin:2px 6px 0 0;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.ansrow input.shake{animation:none}.flash{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><h1>あらわれ<span class="pa">漢字</span></h1><small>v1 試作</small></div>
+    <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
+  </header>
+  <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
+</div>
+<script>
+{
+const VER=1;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+// ===== 出し方 =====
+// p は 0→1。時間がたつほど見えてくる
+const MODES={
+  mosaic:{nm:'モザイク',d:'粗いモザイクが、だんだん細かくなる',T:20},
+  rev:{nm:'うしろから',d:'書き順の最後の画から、1画ずつ書かれる',per:1.3},
+  rand:{nm:'ばらばらの画',d:'でたらめな順に、1画ずつ書かれる',per:1.3},
+  zoom:{nm:'ズームアウト',d:'どこかを大きく写したところから、引いていく',T:16}};
+const MKEYS=Object.keys(MODES);
+const LEVELS=[{id:'12',nm:'1・2年',g:[1,2]},{id:'34',nm:'3・4年',g:[3,4]},{id:'56',nm:'5・6年',g:[5,6]},{id:'all',nm:'ぜんぶ',g:[1,2,3,4,5,6]}];
+const NQ=10;
+let KJ=null,POOL={},LV=store.get('aw-lv')||'12',G=null,RAF=0;
+
+// ===== 漢字を描く =====
+const P2={};const path=d=>P2[d]||(P2[d]=new Path2D(d));
+function drawStrokes(g,k,list,S){g.save();g.scale(S/109,S/109);g.lineWidth=3.6;g.lineCap='round';g.lineJoin='round';for(const i of list)g.stroke(path(KJ[k].s[i]));g.restore();}
+const off=document.createElement('canvas'),og=off.getContext('2d');
+function render(c,q,p){const g=c.getContext('2d'),S=c.width,ink=css('--inkc')||'#222';g.clearRect(0,0,S,S);g.strokeStyle=ink;g.fillStyle=ink;
+  const k=q.k,n=KJ[k].s.length,all=[...Array(n).keys()],pad=S*.06,inner=S-pad*2;
+  if(q.m==='mosaic'){
+    if(p>=1){g.save();g.translate(pad,pad);drawStrokes(g,k,all,inner);g.restore();return;}
+    const N=Math.max(3,Math.round(3*(36/3)**p));off.width=off.height=N;og.clearRect(0,0,N,N);og.strokeStyle=ink;drawStrokes(og,k,all,N);
+    g.imageSmoothingEnabled=false;g.drawImage(off,pad,pad,inner,inner);g.imageSmoothingEnabled=true;return;}
+  if(q.m==='rev'||q.m==='rand'){const shown=Math.min(n,Math.floor(p*n+1e-9)+1);const ord=q.m==='rev'?all.slice().reverse():q.ord;
+    g.save();g.translate(pad,pad);drawStrokes(g,k,ord.slice(0,shown),inner);g.restore();return;}
+  if(q.m==='zoom'){const e=1-(1-p)**2,z=q.z0**(1-e),cx=q.cx+(54.5-q.cx)*e,cy=q.cy+(54.5-q.cy)*e;
+    g.save();g.translate(S/2,S/2);g.scale(z*inner/109,z*inner/109);g.translate(-cx,-cy);g.lineWidth=3.6;g.lineCap='round';g.lineJoin='round';for(const i of all)g.stroke(path(KJ[k].s[i]));g.restore();}}
+// ズームの始まり：ある画のまんなかあたり
+function zoomStart(k){const svg=KJ[k].s,d=svg[Math.floor(Math.random()*svg.length)],nums=d.match(/-?\d*\.?\d+/g).map(Number);
+  // 画の最初の点（M x,y）と、ほかの点の平均の間
+  const x=nums[0],y=nums[1];return {cx:Math.min(95,Math.max(14,x+rand(-6,6))),cy:Math.min(95,Math.max(14,y+rand(-6,6))),z0:rand(5,7)};}
+const rand=(a,b)=>a+Math.random()*(b-a);
+const durOf=q=>MODES[q.m].T||MODES[q.m].per*KJ[q.k].s.length;
+
+// ===== 問題 =====
+function newQ(m,used){const pool=POOL[LV].filter(k=>!used.has(k));const k=pool[Math.floor(Math.random()*pool.length)];used.add(k);
+  const q={k,m,t0:performance.now()};if(m==='rand')q.ord=shuffle([...Array(KJ[k].s.length).keys()]);if(m==='zoom')Object.assign(q,zoomStart(k));return q;}
+function startRace(){const used=new Set(),ms=[];while(ms.length<NQ)ms.push(...shuffle(MKEYS.slice()));ms.length=NQ;
+  G={used,ms,i:0,q:null,start:0,log:[],skipped:[],lock:0,lastMiss:null,phase:'count'};
+  $('#homeb').hidden=false;viewPlay();countdown(()=>{G.phase='play';G.start=performance.now();G.q=newQ(G.ms[0],G.used);G.qs=G.start;loop();$('#ans').focus();});}
+function countdown(done){const el=document.createElement('div');el.className='count';document.body.appendChild(el);let n=3;const tick=()=>{if(!G){el.remove();return;}if(n===0){el.remove();done();return;}el.textContent=n;n--;setTimeout(tick,650);};tick();}
+
+// ===== 答え合わせ =====
+const kata2hira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const norm=s=>kata2hira(String(s).trim().replace(/[\s　]/g,''));
+function check(v,final){if(!G||G.phase!=='play'||performance.now()<G.lock)return;const a=norm(v);if(!a)return;
+  const ys=KJ[G.q.k].y;
+  if(ys.includes(a)){correct(a);return;}
+  if(final)wrong(a);}
+function correct(a){const now=performance.now(),q=G.q;G.log.push({k:q.k,m:q.m,t:now-G.qs,a});flash('ok',`${q.k}　${a}`);G.i++;$('#ans').value='';
+  if(G.i>=NQ){G.phase='done';G.total=now-G.start;cancelAnimationFrame(RAF);setTimeout(viewResult,550);return;}
+  G.q=newQ(G.ms[G.i],G.used);G.qs=now;G.lastMiss=null;updHud();}
+function wrong(a,skip){const q=G.q;G.skipped.push(q.k);G.lastMiss={k:q.k,a};const inp=$('#ans');inp.value='';
+  if(!skip){inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');flash('ng','ちがいます');}
+  G.lock=performance.now()+(skip?250:900);G.q=newQ(q.m,G.used);updHud();}
+let FT=0;function flash(kind,txt){const f=$('#flash');if(!f)return;f.className='flash '+kind+' on';f.textContent=txt;clearTimeout(FT);FT=setTimeout(()=>f.classList.remove('on'),kind==='ok'?420:700);}
+
+// ===== 画面 =====
+const fmt=ms=>(ms/1000).toFixed(1);
+function viewHome(){G=null;cancelAnimationFrame(RAF);$('#homeb').hidden=true;const best=store.get('aw-best')||{};
+  $('#app').innerHTML=`
+  <section class="card">
+    <h2>少しずつあらわれる漢字の、読みを当てる</h2>
+    <p class="sub" style="margin:0 0 10px">10問を早く走り切った人の勝ち。1問ずつ止まらず、当てたらすぐ次へ進みます。</p>
+    <div class="sub">漢字の範囲（小学校で習う年）</div>
+    <div class="lv" role="group" aria-label="漢字の範囲">${LEVELS.map(l=>`<button data-act="lv" data-lv="${l.id}" aria-pressed="${LV===l.id}">${l.nm}<small>${POOL[l.id].length}字</small></button>`).join('')}</div>
+    <button class="btn primary wide" data-act="start" style="min-height:52px;font-size:17px">よーいドン</button>
+    <div class="best">${best[LV]?`この範囲のいちばん速い記録：<b>${fmt(best[LV])}</b> 秒`:'この範囲の記録はまだありません'}</div>
+  </section>
+  <section class="card">
+    <h2>あらわれ方</h2>
+    <ul class="modes">${MKEYS.map(m=>`<li><canvas width="96" height="96" data-demo="${m}" aria-hidden="true"></canvas><span><b>${MODES[m].nm}</b>${MODES[m].d}</span></li>`).join('')}</ul>
+  </section>
+  <section class="card">
+    <h2>あそびかた</h2>
+    <ol class="rules">
+      <li>漢字が少しずつあらわれます。わかったら<b>読みをひらがなで</b>入れてください。音読みでも訓読みでも、どれか1つ合っていれば正解です（送りがなはあってもなくても大丈夫）。</li>
+      <li>合っていれば、打ち終わった瞬間に次の問題へ進みます。</li>
+      <li>まちがえると<b>お手つき</b>。同じあらわれ方のまま、別の漢字に変わります（少しのあいだ入力できません）。</li>
+      <li>わからないときは「別の漢字にする」で変えられます。</li>
+    </ol>
+    <p class="credit">書き順：<a href="https://kanjivg.tagaini.net/">KanjiVG</a>（© Ulrich Apel, CC BY-SA 3.0）／読み：<a href="https://github.com/davidluzgouveia/kanji-data">kanji-data</a>（© David Gouveia, MIT。もとは EDRDG の KANJIDIC）</p>
+  </section>`;
+  demo();}
+// あらわれ方の見本（ゆっくり回る）
+function demo(){const cs=[...document.querySelectorAll('canvas[data-demo]')];if(!cs.length)return;const qs={};cs.forEach(c=>{const m=c.dataset.demo,k='森';const q={k,m};if(m==='rand')q.ord=shuffle([...Array(KJ[k].s.length).keys()]);if(m==='zoom')Object.assign(q,{cx:30,cy:70,z0:5});qs[m]=q;});
+  const t0=performance.now(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const f=()=>{if(G||!document.querySelector('canvas[data-demo]'))return;const t=(performance.now()-t0)/1000;cs.forEach(c=>{const p=reduce?.55:((t%5)/4);render(c,qs[c.dataset.demo],Math.min(1,p));});if(!reduce)RAF=requestAnimationFrame(f);};f();}
+function viewPlay(){$('#app').innerHTML=`
+  <div class="hud"><div class="dots" id="dots" aria-label="進みぐあい"></div><div class="clock" id="clock" aria-live="off">0.0</div></div>
+  <div class="stage">
+    <div class="boxw"><canvas id="kc"></canvas><span class="mtag" id="mtag"></span><div class="flash" id="flash" aria-live="polite"></div></div>
+    <form class="ansrow" id="af" autocomplete="off"><input type="text" id="ans" inputmode="text" lang="ja" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="よみ（ひらがな）" aria-label="読み"><button class="btn primary" type="submit">答える</button></form>
+    <div class="under"><div class="miss" id="miss" aria-live="polite"></div><button class="btn small" type="button" data-act="skip">別の漢字にする</button></div>
+  </div>`;
+  const c=$('#kc'),r=c.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);c.width=c.height=Math.round(r.width*dpr);updHud();}
+function updHud(){if(!G)return;const d=$('#dots');if(d)d.innerHTML=Array.from({length:NQ},(_,i)=>`<i class="${i<G.i?'done':i===G.i?'now':''}"></i>`).join('');
+  const t=$('#mtag');if(t&&G.q)t.textContent=`${G.i+1}問目・${MODES[G.q.m].nm}`;
+  const m=$('#miss');if(m)m.innerHTML=G.lastMiss?`さっきの漢字は <b>${esc(G.lastMiss.k)}</b>（${esc(KJ[G.lastMiss.k].y.slice(0,4).join('・'))}）`:'';}
+function loop(){if(!G||G.phase!=='play')return;const now=performance.now(),q=G.q;const c=$('#kc');
+  if(c&&q){const p=Math.min(1,(now-q.t0)/1000/durOf(q));render(c,q,p);}
+  const ck=$('#clock');if(ck)ck.textContent=fmt(now-G.start);RAF=requestAnimationFrame(loop);}
+function viewResult(){const best=store.get('aw-best')||{},rec=!best[LV]||G.total<best[LV];if(rec){best[LV]=Math.round(G.total);store.set('aw-best',best);}
+  $('#homeb').hidden=true;const lv=LEVELS.find(l=>l.id===LV);
+  $('#app').innerHTML=`<section class="card">
+    <div class="sub">${lv.nm}の漢字・${NQ}問</div>
+    <div class="total">${fmt(G.total)}<span style="font-size:20px"> 秒</span></div>
+    <div>${rec?'<span class="newrec">いちばん速い記録です</span>':`いちばん速い記録は ${fmt(best[LV])} 秒`}${G.skipped.length?`　お手つき・とばし ${G.skipped.length} 回`:''}</div>
+    <ul class="rl">${G.log.map(r=>`<li><span class="k">${esc(r.k)}</span><span class="y"><b>${esc(r.a)}</b>　${esc(KJ[r.k].y.filter(y=>y!==r.a).slice(0,4).join('・'))}<br>${MODES[r.m].nm}</span><span class="t">${fmt(r.t)}<small>秒</small></span></li>`).join('')}</ul>
+    ${G.skipped.length?`<div class="skipped">変わった漢字：${G.skipped.map(k=>`<span>${esc(k)}（${esc(KJ[k].y.slice(0,3).join('・'))}）</span>`).join('')}</div>`:''}
+    <div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><button class="btn primary" data-act="start">もう一回</button><button class="btn" data-act="home">はじめの画面へ</button></div>
+  </section>`;}
+
+// ===== 操作 =====
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='lv'){LV=b.dataset.lv;store.set('aw-lv',LV);viewHome();}
+  else if(a==='start'){startRace();}
+  else if(a==='home'){viewHome();}
+  else if(a==='skip'){if(G&&G.phase==='play'&&performance.now()>=G.lock){wrong('',true);$('#ans').focus();}}});
+document.addEventListener('submit',e=>{if(e.target.id!=='af')return;e.preventDefault();check($('#ans').value,true);$('#ans').focus();});
+// 打ち終わった瞬間に合っていれば進む（変換中は待つ）
+document.addEventListener('input',e=>{if(e.target.id==='ans'&&!e.isComposing)check(e.target.value,false);});
+document.addEventListener('compositionend',e=>{if(e.target.id==='ans')setTimeout(()=>check(e.target.value,false),0);});
+addEventListener('resize',()=>{const c=$('#kc');if(c){const r=c.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);c.width=c.height=Math.round(r.width*dpr);}});
+
+window.__ans=()=>G&&G.q&&KJ[G.q.k].y[0];
+fetch('kanji.json').then(r=>r.json()).then(d=>{KJ=d;const ks=Object.keys(d);for(const l of LEVELS)POOL[l.id]=ks.filter(k=>l.g.includes(d[k].g));if(!POOL[LV])LV='12';viewHome();})
+  .catch(()=>{$('#app').innerHTML='<section class="card"><h2>漢字のデータを読みこめませんでした</h2><p class="sub">通信の調子を確かめて、ページを読みこみ直してください。</p><button class="btn primary" onclick="location.reload()">読みこみ直す</button></section>';});
+}
+</script>
+</body>
+</html>
