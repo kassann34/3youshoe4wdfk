@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>あらわれ漢字</title>
-<meta name="description" content="モザイクや書き順の逆から、少しずつあらわれる漢字の読みを打って、10問を走り切るレース">
+<meta name="description" content="モザイクやばらばらの画から、少しずつあらわれる漢字の読みを打って、10問を走り切るレース">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
@@ -99,14 +99,14 @@ ol.rules li+li{margin-top:4px}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>あらわれ<span class="pa">漢字</span></h1><small>v1 試作</small></div>
+    <div class="logo"><h1>あらわれ<span class="pa">漢字</span></h1><small>v2 試作</small></div>
     <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
   </header>
   <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
 </div>
 <script>
 {
-const VER=1;
+const VER=2;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -117,7 +117,6 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 // p は 0→1。時間がたつほど見えてくる
 const MODES={
   mosaic:{nm:'モザイク',d:'粗いモザイクが、だんだん細かくなる',T:20},
-  rev:{nm:'うしろから',d:'書き順の最後の画から、1画ずつ書かれる',per:1.3},
   rand:{nm:'ばらばらの画',d:'でたらめな順に、1画ずつ書かれる',per:1.3},
   zoom:{nm:'ズームアウト',d:'どこかを大きく写したところから、引いていく',T:16}};
 const MKEYS=Object.keys(MODES);
