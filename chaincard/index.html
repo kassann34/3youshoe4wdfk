@@ -155,7 +155,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v23</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v24</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
@@ -170,7 +170,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
    ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chaincard-room-';
-const VER=23;
+const VER=24;
 const COLN=['赤','青','緑','黒'];
 /* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
 // tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
@@ -200,7 +200,7 @@ const EKEYS=Object.keys(EF);
 const TLAB={own:'ラインに挟む',opp:'相手に',none:'すぐ効く'};
 const TOKLAB={col:'●',wild:'◆',plus:'+1',dbl:'×2',jump:'↷',rev:'⇆',rep:'⟲',dup:'⧉',fork:'⑂'};
 const TOKNM={col:'色',wild:'虹',plus:'+1',dbl:'倍速',jump:'ジャンプ',rev:'逆再生',rep:'リピート',dup:'複製',fork:'分岐'};
-const DEF_OPT={hp:40,lanes:3,mkt:5,take:3,offer:15,pick:7,lmax:999,en0:2,enmax:5,bcap:3};
+const DEF_OPT={hp:30,lanes:3,mkt:5,take:3,offer:15,pick:7,lmax:999,en0:2,enmax:5,bcap:3};
 /* ---------- ラインの実行（部屋主と画面で共通） ---------- */
 let BCAP=3;// つながりボーナスの上限（設定で変えられる）
 function runPath(list){let i=0,steps=0,dmg=0,links=0,run=0,brun=0,last=null,dir=1;const rep=new Set(),st={col:null,wild:false,plus:0,dbl:false,jump:false};
