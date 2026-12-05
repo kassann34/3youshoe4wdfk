@@ -155,7 +155,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v24</span></small></div><div class="row" id="topinfo"></div></header>
+  <header class="top"><div class="logo"><h1>チェーンカード</h1><small>つないで、組み替えて、放つ ・ <span id="ver">試作 v25</span></small></div><div class="row" id="topinfo"></div></header>
   <main id="app"></main>
 </div>
 <div id="modalv"></div><div id="popv"></div><div id="toast" hidden></div>
@@ -170,7 +170,7 @@ details.rules summary{cursor:pointer;font-weight:700;letter-spacing:.08em}detail
    ・バーストのダメージは相手の次の番の終わりに届く。それまでに相手がバーストすれば相殺。余りは送り返す
    部屋主が山札・手札・CPU を持つ */
 const PREFIX='chaincard-room-';
-const VER=24;
+const VER=25;
 const COLN=['赤','青','緑','黒'];
 /* ---------- 効果カード（やたやたデッキ：基本の20種類） ---------- */
 // tgt：own（自分のラインに挟む）／opp（相手のラインに）／none
@@ -187,6 +187,7 @@ const EF={
   dup:{nm:'複製',c:3,cd:3,tok:{k:'dup'},tgt:'own',d:'バーストのとき、ここから後ろを写して次のラインに残す'},
   fork:{nm:'分岐',c:3,cd:3,tok:{k:'fork'},tgt:'own',d:'ここからラインが2本の枝に。バーストで両方を実行（根元は2回）'},
   brk:{nm:'崩す',c:1,cd:2,tgt:'opp',d:'相手のラインの最後を1つ外す'},
+  feather:{nm:'黒い羽',c:2,cd:2,tgt:'opp',d:'相手のラインの最後のパーツを黒にする。そこでつながりが切れる'},
   pull:{nm:'引き寄せ',c:2,cd:2,tgt:'opp',d:'相手のラインの最後のパーツを、自分の好きなラインの最後へ'},
   more:{nm:'もうひとつ',c:1,cd:2,tgt:'none',d:'この番、場からパーツをもう1つ取れる'},
   amp:{nm:'増幅',c:2,cd:2,tgt:'none',d:'この番のバーストのダメージ +6'},
@@ -258,7 +259,7 @@ function startPick(){clearLater();if(H.players.length<2&&!H.players.some(p=>p.cp
     const TH=[['red','blue','plus','rep','brk','bar','amp'],['green','plus','dbl','wall','brk','rest','jump']];
     ps.forEach((p,s)=>{H.R.hands[s]=TH[p.cpu?1:0].slice();H.R.rdy[s]=H.R.hands[s].map(()=>0);H.R.rev[s]=H.R.hands[s].map(()=>false);H.R.ready[s]=true;});}
   else ps.forEach((p,s)=>{if(p.cpu)cpuPick(s);});checkStart();}
-function cpuPick(s){const R=H.R,O=H.opt;const pref=['rep','fork','dup','twin','amp','black','dbl','plus','red','blue','green','bar','brk','quick','rest','wall','more','pull','jump','rev'];
+function cpuPick(s){const R=H.R,O=H.opt;const pref=['rep','fork','dup','twin','amp','black','dbl','plus','red','blue','green','bar','brk','feather','quick','rest','wall','more','pull','jump','rev'];
   const of=R.offer[s].map((k,i)=>({k,i})).sort((a,b)=>pref.indexOf(a.k)-pref.indexOf(b.k)+Math.random()*4-2);R.hands[s]=of.slice(0,O.pick).map(x=>x.k);R.rdy[s]=R.hands[s].map(()=>0);R.rev[s]=R.hands[s].map(()=>false);R.ready[s]=true;}
 function pickCards(s,idx){const R=H.R,O=H.opt;if(H.phase!=='pick'||R.ready[s]||!Array.isArray(idx))return;const u=[...new Set(idx.map(Number))].filter(i=>i>=0&&i<R.offer[s].length);
   if(u.length!==Math.min(O.pick,R.offer[s].length))return;R.hands[s]=u.map(i=>R.offer[s][i]);R.rdy[s]=R.hands[s].map(()=>0);R.rev[s]=R.hands[s].map(()=>false);R.ready[s]=true;checkStart();}
@@ -287,7 +288,10 @@ function useCard(s,hi,li,br,li2){const R=H.R;if(!myTurn(s))return false;const k=
     if(k==='fork'){if(L.fork||!L.a.length)return false;L.a.push({k:'fork'});L.fork=true;}else tgtList(L,br).push(Object.assign({},E.tok));
     log(`${R.names[s]}：「${E.nm}」をライン${li+1}に`);}
   else if(E.tgt==='opp'){const L=R.lanes[o][li];if(!L)return false;
-    if(k==='brk'){const t=popLast(L);if(!t)return false;log(`${R.names[s]}：「崩す」で${R.names[o]}のライン${li+1}の最後を外した`);}
+    if(k==='feather'){const lp=lastPart(L);if(!lp)return false;const pv=lp.l[lp.i-1];
+      if(pv&&pv.k==='col'){if(pv.c===3)return false;pv.c=3;}else lp.l.splice(lp.i,0,{k:'col',c:3});
+      log(`${R.names[s]}：「黒い羽」で${R.names[o]}のライン${li+1}の最後を黒にした`);}
+    else if(k==='brk'){const t=popLast(L);if(!t)return false;log(`${R.names[s]}：「崩す」で${R.names[o]}のライン${li+1}の最後を外した`);}
     else if(k==='pull'){const lp=lastPart(L);if(!lp)return false;const part=lp.l[lp.i];
       // 置き先：指定がなければ（CPU）いちばん得になるライン
       let to=li2,tb=br;if(to==null){const bp=bestPlace(R.lanes[s],part,H.opt.lmax,[]);to=bp.li>=0?bp.li:0;tb=bp.br;}
@@ -321,6 +325,7 @@ function cpuStep(){const R=H&&H.R;if(!R||H.phase!=='play')return;const s=R.turn,
     if(lanes[longest].a.filter(t=>t.k==='p').length>=4){tryK('rep',hi=>useCard(s,hi,longest));tryK('fork',hi=>useCard(s,hi,longest));tryK('dup',hi=>useCard(s,hi,longest));}
     if(inc>=10){tryK('bar',hi=>useCard(s,hi));tryK('wall',hi=>useCard(s,hi));}
     if(opMax>=14){let bi=0;R.lanes[1-s].forEach((L,li)=>{if(runLane(L).dmg>runLane(R.lanes[1-s][bi]).dmg)bi=li;});tryK('brk',hi=>useCard(s,hi,bi));tryK('pull',hi=>useCard(s,hi,bi));}
+    if(opMax>=10){let bi=0;R.lanes[1-s].forEach((L,li)=>{if(runLane(L).dmg>runLane(R.lanes[1-s][bi]).dmg)bi=li;});tryK('feather',hi=>useCard(s,hi,bi));}
     if(R.hp[s]<=O.hp-10)tryK('rest',hi=>useCard(s,hi));
     if(!done&&Math.random()<.5){for(const k of ['black','dbl','plus','red','blue','green']){tryK(k,hi=>useCard(s,hi,longest));}}
     if(done){go();return;}R.cpuNoCard=true;}

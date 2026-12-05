@@ -26,3 +26,4 @@
 | bar | バリア |
 | wall | かべ |
 | rest | ひとやすみ |
+| feather | 黒い羽 |
