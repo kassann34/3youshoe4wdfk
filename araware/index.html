@@ -173,7 +173,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v16 試作</small></div>
+    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v17 試作</small></div>
     <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
   </header>
   <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
@@ -181,7 +181,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
-const VER=16;
+const VER=17;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -303,7 +303,7 @@ const MATH={
       const ans=o==='+'?a+b:o==='-'?a-b:o==='*'?a*b:a/b;return {a,b,o,ans,s:kanNum(a)+OPC[o]+kanNum(b)};},
     T:q=>.32*q.s.length+.3,sol:q=>`${q.a}${OPC[q.o]}${q.b}＝${q.ans}`,lab:()=>'漢',txt:q=>q.s}};
 const valText=c=>c.f?`${c.f.n<0?'−':''}${Math.abs(c.f.n)}/${c.f.d}`:c.s.replace('-','−');
-// ===== パズル（迷路・つみき・ミニ数独・スライド・逆順レール） =====
+// ===== ミニゲーム（迷路・つみき・スライド・逆順レール・相補けんけん・論理回路） =====
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];// 上・右・下・左（x,y）
 const PZ={
   // ---- 迷路：入口から出られる出口は1つだけ。ア・イ・ウから選ぶ ----
@@ -362,29 +362,6 @@ const PZ={
         poly([D,C,C0,D0],lf);poly([B,C,C0,B0],rt);poly([A,B,C,D],top);g.restore();}
       if(showSol){g.fillStyle=red;g.font=`${S*.08}px "Klee One",sans-serif`;g.textAlign='center';g.fillText(PZ.tsumi.sol(q),S/2,S*.93);}}},
 
-  // ---- ミニ数独：★のマスに入る数だけ答える ----
-  sudo:{make(lv){const n=lv==='h'?6:4,br=2,bc=n===6?3:2;
-      const base=Array.from({length:n},(_,r)=>Array.from({length:n},(_,c)=>((r%br)*bc+Math.floor(r/br)+c)%n+1));
-      // 数字の入れかえ・帯の中の行の入れかえ・帯の入れかえ・列の入れかえ
-      const perm=shuffle([...Array(n).keys()].map(i=>i+1));let g0=base.map(r=>r.map(v=>perm[v-1]));
-      const bands=shuffle([...Array(n/br).keys()]),rows=[];bands.forEach(b=>shuffle([...Array(br).keys()]).forEach(r=>rows.push(b*br+r)));g0=rows.map(r=>g0[r]);
-      const stacks=shuffle([...Array(n/bc).keys()]),cols=[];stacks.forEach(s=>shuffle([...Array(bc).keys()]).forEach(c=>cols.push(s*bc+c)));g0=g0.map(r=>cols.map(c=>r[c]));
-      const star=ri(0,n*n-1),clue=g0.flat();
-      const ok=(b,i,v)=>{const r=Math.floor(i/n),c=i%n;for(let k=0;k<n;k++){if(b[r*n+k]===v||b[k*n+c]===v)return false;}const r0=r-r%br,c0=c-c%bc;for(let a=0;a<br;a++)for(let d=0;d<bc;d++)if(b[(r0+a)*n+c0+d]===v)return false;return true;};
-      // 答えがいくつかあっても、★のマスの数が1つに決まればよい
-      const starVals=b=>{const vals=new Set();let cnt=0;const rec=()=>{if(cnt>400||vals.size>1)return;const i=b.indexOf(0);if(i<0){vals.add(b[star]);cnt++;return;}for(let v=1;v<=n;v++)if(ok(b,i,v)){b[i]=v;rec();b[i]=0;}};rec();return cnt>400?new Set([0,-1]):vals;};
-      const keep=lv==='e'?10:lv==='n'?6:16;let cur=clue.slice();cur[star]=0;
-      for(const i of shuffle([...Array(n*n).keys()].filter(i=>i!==star))){if(cur.filter(v=>v).length<=keep)break;const t=cur.slice();t[i]=0;const sv=starVals(t.slice());if(sv.size===1)cur=t;}
-      return {n,br,bc,cells:cur,star,ans:g0.flat()[star]};},
-    T:()=>.4,ans:'num',sol:q=>`★は ${q.ans}`,lab:()=>'数',txt:q=>'★＝'+q.ans,
-    draw(g,q,p,S,ink,red,showSol){const n=q.n,m=S*.08,c=(S-m*2)/n;g.fillStyle=css('--box')||'#fff';g.fillRect(m,m,c*n,c*n);
-      for(let k=0;k<=n;k++){const th=k%q.bc===0?2.6:1;g.lineWidth=th;g.strokeStyle=ink;g.beginPath();g.moveTo(m+k*c,m);g.lineTo(m+k*c,m+n*c);g.stroke();
-        const tv=k%q.br===0?2.6:1;g.lineWidth=tv;g.beginPath();g.moveTo(m,m+k*c);g.lineTo(m+n*c,m+k*c);g.stroke();}
-      g.textAlign='center';g.textBaseline='middle';
-      q.cells.forEach((v,i)=>{const x=m+(i%n+.5)*c,y=m+(Math.floor(i/n)+.5)*c;
-        if(i===q.star){g.fillStyle=red;g.font=`${c*.55}px "Klee One",sans-serif`;g.fillText(showSol?q.ans:'★',x,y+c*.03);}
-        else if(v){g.fillStyle=ink;g.font=`700 ${c*.5}px "BIZ UDPGothic",sans-serif`;g.fillText(v,x,y+c*.03);}});}},
-
   // ---- ミニスライド：空いたところのとなりを押して、1から順にそろえる ----
   slide:{make(lv){const W=3,H=lv==='e'?2:3,mv=lv==='e'?6:lv==='n'?9:15,b=[...Array(W*H).keys()].map(i=>(i+1)%(W*H));
       let z=W*H-1,prev=-1;for(let k=0;k<mv;k++){const x=z%W,y=Math.floor(z/W),nb=DIRS.map(([dx,dy])=>[x+dx,y+dy]).filter(([a,c])=>a>=0&&c>=0&&a<W&&c<H).map(([a,c])=>c*W+a).filter(i=>i!==prev);
@@ -440,17 +417,15 @@ const PZ={
 
 // ---- 相補けんけん：上の列の相手を、左から順に押していく ----
 const SHP=['●','■','▲','◆','★','♥'];
-PZ.comp={make(lv){const dna=lv==='h'?Math.random()<.6:lv==='n'?Math.random()<.5:false;
-    let pairs;if(dna)pairs=Math.random()<.25&&lv!=='e'?[['A','U'],['G','C']]:[['A','T'],['G','C']];
-    else{const s=shuffle(SHP.slice());pairs=[[s[0],s[1]],[s[2],s[3]]];}
+PZ.comp={make(lv){const s=shuffle(SHP.slice()),np=lv==='h'?3:2,pairs=Array.from({length:np},(_,i)=>[s[i*2],s[i*2+1]]);
     const syms=pairs.flat(),len=lv==='e'?6:lv==='n'?8:10,seq=Array.from({length:len},()=>pick(syms));
-    return {dna,pairs,seq,key:!(dna&&lv==='h'),btn:shuffle(syms.slice()),ans:'○'};},
+    return {pairs,seq,key:true,btn:shuffle(syms.slice()),ans:'○'};},
   T:()=>.4,ans:'pick',init:()=>({k:0}),picks:q=>q.btn.map(v=>[v,v]),
   pick(q,v,st){const s=q.seq[st.k],p=q.pairs.find(p=>p.includes(s)),want=p[0]===s?p[1]:p[0];if(v!==want)return 'ng';st.k++;return st.k>=q.seq.length?'ok':'more';},
   sol:q=>q.seq.map(s=>{const p=q.pairs.find(p=>p.includes(s));return p[0]===s?p[1]:p[0];}).join(''),lab:()=>'対',txt:q=>q.seq.join(''),
   draw(g,q,p,S,ink,red,showSol,st){const n=q.seq.length,per=n<=6?n:Math.ceil(n/2),rows=Math.ceil(n/per),c=Math.min(S*.13,S*.86/per),k=showSol?n:st?st.k:0;
     g.textAlign='center';g.textBaseline='middle';const font=v=>`${q.dna?'700 ':''}${c*(q.dna?.5:.55)}px ${q.dna?'"BIZ UDPGothic",sans-serif':'sans-serif'}`;
-    if(q.key){g.fillStyle=ink;g.font=`${S*.058}px "BIZ UDPGothic",sans-serif`;g.fillText('対応：'+q.pairs.map(p=>p[0]+' ⇄ '+p[1]).join('　　'),S/2,S*.1);}
+    if(q.key){g.fillStyle=ink;g.font=`${S*.058}px "BIZ UDPGothic",sans-serif`;g.fillText('対応：'+q.pairs.map(p=>p[0]+'⇄'+p[1]).join('　'),S/2,S*.1);}
     else{g.fillStyle=css('--muted')||'#888';g.font=`${S*.042}px "BIZ UDPGothic",sans-serif`;g.fillText('（塩基対は覚えているもので）',S/2,S*.1);}
     const comp=s=>{const pp=q.pairs.find(pp=>pp.includes(s));return pp[0]===s?pp[1]:pp[0];};
     for(let i=0;i<n;i++){const r=Math.floor(i/per),col=i%per,inRow=r===rows-1?n-per*(rows-1):per,x=S/2+(col-(inRow-1)/2)*c,y=S*.32+r*c*2.7-(rows-1)*c*.6;
@@ -494,10 +469,9 @@ PZ.logic={make(lv){const opts=lv==='e'?['AND','OR','XOR']:lv==='n'?['AND','OR','
 for(const k in PZ){MATH[k]=PZ[k];}
 Object.assign(MODES,{maze:{nm:'迷路',d:'入口から出られる出口を、ア・イ・ウから選ぶ',sub:'puzzle',ans:'pick'},
   tsumi:{nm:'つみき',d:'積み上がっていくつみきが、全部でいくつかを数える',sub:'puzzle',ans:'num'},
-  sudo:{nm:'ミニ数独',d:'★のマスに入る数だけを答える',sub:'puzzle',ans:'num'},
   slide:{nm:'スライド',d:'空いたところのとなりを押して、1から順にそろえる',sub:'puzzle',ans:'tap'},
   rail:{nm:'逆順レール',d:'ゴールのとなりから順に、スタートから見た向きでレールを置く',sub:'puzzle',ans:'pick'},
-  comp:{nm:'相補けんけん',d:'並んだ塩基や図形の相手を、左から順に押していく',sub:'puzzle',ans:'pick'},
+  comp:{nm:'相補けんけん',d:'並んだ図形のペアの相手を、左から順に押していく',sub:'puzzle',ans:'pick'},
   logic:{nm:'論理回路',d:'？の箱に入る回路を、表に合うように選ぶ',sub:'puzzle',ans:'pick'}});
 // ----- 算数の絵 -----
 function rrect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
@@ -668,7 +642,7 @@ function updHud(){if(!G)return;updRiv();const d=$('#dots');if(d)d.innerHTML=Arra
   const t=$('#qline'),tq=G.fx?G.fx.q:G.q;if(t&&tq)t.innerHTML=`<b>(${G.fx&&G.fx.kind==='ok'?G.i:G.i+1})</b>${QL[tq.m]||'読みを書きなさい。'}<span class="sub">〔${MODES[tq.m].nm}〕</span>`;
   const m=$('#miss'),fq=G.fx&&G.fx.q,lm=G.lastMiss;if(m&&G.fx&&G.fx.kind==='ok'){m.innerHTML=MATH[fq.m]?`<b>${esc(MATH[fq.m].sol(fq))}</b>`:`<b>${esc(fq.k)}</b>　${esc(G.fx.a)}`;}
   else if(m)m.innerHTML=lm&&!lm.k?(lm.a?`「${esc(lm.a)}」ではありません`:'ちがいます'):lm&&lm.q&&MATH[lm.q.m]?`さっきの答えは <b>${esc(MATH[lm.q.m].sol(lm.q))}</b>`:lm?`さっきの漢字は <b>${esc(lm.k)}</b>（${esc(KJ[lm.k].y.slice(0,4).join('・'))}）`:'';}
-const QL={comp:'上の列の相手を、左から順に押しなさい。',logic:'表のどの行にも合うように、？に入る回路を選びなさい。',maze:'入口（→）から出られる出口を選びなさい。',tsumi:'つみきは全部でいくつ？',sudo:'★のマスに入る数を書きなさい。',slide:'1から順に並ぶように動かしなさい。',rail:'赤い枠のマスに置くレールを、スタートから見た向きで選びなさい。',dice:'目の合計を書きなさい。',m10:'4つの数を1回ずつ使って、10を作りなさい。',ord:'小さい順に押しなさい。',kan:'計算して、答えを数字で書きなさい。'};
+const QL={comp:'上の列の相手を、左から順に押しなさい。',logic:'表のどの行にも合うように、？に入る回路を選びなさい。',maze:'入口（→）から出られる出口を選びなさい。',tsumi:'つみきは全部でいくつ？',slide:'1から順に並ぶように動かしなさい。',rail:'赤い枠のマスに置くレールを、スタートから見た向きで選びなさい。',dice:'目の合計を書きなさい。',m10:'4つの数を1回ずつ使って、10を作りなさい。',ord:'小さい順に押しなさい。',kan:'計算して、答えを数字で書きなさい。'};
 function setInput(){const q=G.q,A=MODES[q.m].ans,af=$('#af'),inp=$('#ans'),ex=$('#exbox'),tn=$('#tapnote'),sk=$('#skipb');if(!af)return;
   G.ps=MATH[q.m]&&MATH[q.m].init?MATH[q.m].init(q):{};const bw=document.querySelector('.boxw');if(bw)bw.classList.toggle('nx',!!MATH[q.m]);
   af.hidden=!(A==='kana'||A==='num');ex.hidden=!(A==='expr'||A==='pick');tn.hidden=A!=='tap';tn.textContent=q.m==='slide'?'数字のタイルを押すと、空いたところへ動きます':'マスの中の数を、小さいものから押してください';if(sk)sk.textContent=A==='kana'?'別の漢字にする':'別の問題にする';
