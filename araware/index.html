@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>小テスト（漢字読み・算数・ミニゲーム・記憶）</title>
+<title>小テスト（漢字読み・算数・ミニゲーム・記憶・ごちゃまぜ）</title>
 <meta name="description" content="モザイクやジグソーで少しずつあらわれる漢字の読みを打って、早く解き終えた人が勝ちの小テスト。みんなでレースもできる">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,7 +57,7 @@ header.top{display:flex;align-items:flex-end;gap:10px;margin-bottom:12px;padding
 button:focus-visible,input:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 /* えらぶところ：えらんだものに赤ペンで丸 */
 .lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 14px}
-.lv.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.lv.kp.s3{grid-template-columns:repeat(4,minmax(0,1fr))}.lv.kp.s3 button{font-size:13px;padding:2px}
+.lv.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.lv.kp.s3{grid-template-columns:repeat(3,minmax(0,1fr))}.lv.kp.s3 button{font-size:13px;padding:2px}
 .msw{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
 .msw button{position:relative;min-height:40px;border:1px solid var(--rule);background:var(--paper);border-radius:4px;padding:4px 12px;font-weight:700;font-size:13px;cursor:pointer;color:var(--muted);text-decoration:line-through}
 .msw button[aria-pressed=true]{color:var(--ink);text-decoration:none;border-color:var(--ink)}
@@ -173,7 +173,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v19 試作</small></div>
+    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v20 試作</small></div>
     <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
   </header>
   <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
@@ -181,7 +181,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
-const VER=19;
+const VER=20;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -202,14 +202,17 @@ Object.assign(MODES,{
   ord:{nm:'小さい順',d:'散らばった数を、小さいものから順に押す',sub:'math',ans:'tap'},
   kan:{nm:'漢数字の計算',d:'漢数字で書かれていく式を計算する',sub:'math',ans:'num'}});
 for(const m of ['mosaic','rand','zoom','jig'])Object.assign(MODES[m],{sub:'kanji',ans:'kana'});
-const modesOf=sub=>Object.keys(MODES).filter(m=>MODES[m].sub===sub);
+const modesOf=sub=>Object.keys(MODES).filter(m=>sub==='mix'||MODES[m].sub===sub);
+// ごちゃまぜの漢字の範囲：やさしい＝小1・2、ふつう＝小学ぜんぶ、むずかしい＝常用ぜんぶ
+const MIXK={e:'12',n:'all',h:'jo'};
 const MKEYS=modesOf('kanji');
-const SUBS={kanji:{nm:'漢字読み',full:'漢字の読み'},math:{nm:'算数',full:'算数'},puzzle:{nm:'ミニゲーム',full:'ミニゲーム'},memory:{nm:'記憶',full:'記憶'}};
+const SUBS={kanji:{nm:'漢字読み',full:'漢字の読み'},math:{nm:'算数',full:'算数'},puzzle:{nm:'ミニゲーム',full:'ミニゲーム'},memory:{nm:'記憶',full:'記憶'},mix:{nm:'ごちゃまぜ',full:'ごちゃまぜ'}};
 const PLEVELS=[{id:'e',nm:'やさしい',d:'小さめ'},{id:'n',nm:'ふつう',d:'ほどほど'},{id:'h',nm:'むずかしい',d:'大きめ・手数多め'}];
 const RLEVELS=[{id:'e',nm:'やさしい',d:'少なめ'},{id:'n',nm:'ふつう',d:'ほどほど'},{id:'h',nm:'むずかしい',d:'多め'}];
-const lvOf=sub=>sub==='puzzle'?PLEVELS:sub==='memory'?RLEVELS:MLEVELS;
+const XLEVELS=[{id:'e',nm:'やさしい',d:'漢字は小1・2'},{id:'n',nm:'ふつう',d:'漢字は小学ぜんぶ'},{id:'h',nm:'むずかしい',d:'漢字は常用ぜんぶ'}];
+const lvOf=sub=>sub==='mix'?XLEVELS:sub==='puzzle'?PLEVELS:sub==='memory'?RLEVELS:MLEVELS;
 const MLEVELS=[{id:'e',nm:'やさしい',d:'たし算・ひき算'},{id:'n',nm:'ふつう',d:'かけ算・負の数・小数'},{id:'h',nm:'むずかしい',d:'わり算・分数'}];
-let SUBJ=['math','puzzle','memory'].includes(store.get('aw-subj'))?store.get('aw-subj'):'kanji',MLV=['e','n','h'].includes(store.get('aw-mlv'))?store.get('aw-mlv'):'e';
+let SUBJ=['math','puzzle','memory','mix'].includes(store.get('aw-subj'))?store.get('aw-subj'):'kanji',MLV=['e','n','h'].includes(store.get('aw-mlv'))?store.get('aw-mlv'):'e';
 // g=7 は中学で習う常用漢字（kanji_chu.json、選んだときに読みこむ）
 const LEVELS=[{id:'12',nm:'小1・2',g:[1,2]},{id:'34',nm:'小3・4',g:[3,4]},{id:'56',nm:'小5・6',g:[5,6]},{id:'all',nm:'小学ぜんぶ',g:[1,2,3,4,5,6]},{id:'chu',nm:'中学',g:[7],n:1110},{id:'jo',nm:'常用ぜんぶ',g:[1,2,3,4,5,6,7],n:2136}];
 let CHU=false;
@@ -571,7 +574,7 @@ const fresh=q=>Object.assign({},q,{t0:performance.now()});
 function newQ(m,used){if(G&&G.set){const sp=G.set.spare[m]||[];while(G.spi[m]<sp.length&&used.has(sp[G.spi[m]].k))G.spi[m]++;
     if(G.spi[m]<sp.length){const q=sp[G.spi[m]++];used.add(q.k);return fresh(q);}}
   if(MATH[m])return fresh(makeMath(m,G&&G.set?G.set.lv:MLV));
-  const all=G&&G.set?Object.keys(G.set.kj):POOL[LV];let pool=all.filter(k=>!used.has(k));if(!pool.length)pool=all;const k=pool[Math.floor(Math.random()*pool.length)];used.add(k);return fresh(makeQ(k,m));}
+  const all=G&&G.set?Object.keys(G.set.kj):POOL[G&&G.sub==='mix'?MIXK[MLV]:LV];let pool=all.filter(k=>!used.has(k));if(!pool.length)pool=all;const k=pool[Math.floor(Math.random()*pool.length)];used.add(k);return fresh(makeQ(k,m));}
 const mainQ=i=>G.set?(G.used.add(G.set.main[i].k),fresh(G.set.main[i])):newQ(G.ms[i],G.used);
 // 10問の組み：あらわれ方をほぼ同じ数ずつ
 function modeList(sub,off){const all=modesOf(sub||SUBJ),on=all.filter(m=>!(off||[]).includes(m)),ks=on.length?on:all,ms=[];while(ms.length<NQ)ms.push(...shuffle(ks.slice()));ms.length=NQ;return ms;}
@@ -624,7 +627,7 @@ function stamp(c,kind,t){if(kind==='skip')return;const g=c.getContext('2d'),S=c.
 let FT=0;function flash(kind,txt){const f=$('#flash');if(!f)return;f.className='flash '+kind+' on';f.textContent=txt;clearTimeout(FT);FT=setTimeout(()=>f.classList.remove('on'),kind==='ok'?420:700);}
 
 // ===== 画面 =====
-const bkey=()=>(SUBJ==='math'?'m'+MLV:SUBJ==='puzzle'?'p'+MLV:SUBJ==='memory'?'r'+MLV:LV)+(KEEP?'k':'')+(SOLON!==10?'-'+SOLON:'');
+const bkey=()=>(SUBJ==='math'?'m'+MLV:SUBJ==='puzzle'?'p'+MLV:SUBJ==='memory'?'r'+MLV:SUBJ==='mix'?'x'+MLV:LV)+(KEEP?'k':'')+(SOLON!==10?'-'+SOLON:'');
 const numHTML=(n,can)=>`<div class="sub">問題数</div><div class="lv nq" role="group" aria-label="問題数">${NS.map(x=>`<button data-act="num" data-n="${x}" aria-pressed="${n===x}" ${can?'':'disabled'}>${x}問</button>`).join('')}</div>`;
 const keepHTML=(on,can)=>`<div class="sub">まちがえたとき</div><div class="lv kp" role="group" aria-label="まちがえたとき"><button data-act="keep" data-v="0" aria-pressed="${!on}" ${can?'':'disabled'}>問題が変わる<small>ふつう</small></button><button data-act="keep" data-v="1" aria-pressed="${on}" ${can?'':'disabled'}>同じ問題のまま<small>お手つきあり</small></button></div>`;
 const subjHTML=(sub,can,act)=>`<div class="lv kp s3" role="group" aria-label="教科">${Object.keys(SUBS).map(k=>`<button data-act="${act}" data-s="${k}" aria-pressed="${sub===k}" ${can?'':'disabled'}>${SUBS[k].full}</button>`).join('')}</div>`;
@@ -634,7 +637,7 @@ const fmt=ms=>(ms/1000).toFixed(1);
 function viewHome(){if(NET.role){route();return;}G=null;cancelAnimationFrame(RAF);$('#homeb').hidden=true;setTitle(SUBJ);const best=store.get('aw-best')||{};
   $('#app').innerHTML=`
   <section class="card">
-    <h2>${SUBJ==='kanji'?'あらわれる漢字の、読みを当てる':SUBJ==='math'?'あらわれる問題を、早く解く':SUBJ==='memory'?'覚えて、早く答える':'小さなミニゲームを、早く解く'}</h2>
+    <h2>${SUBJ==='kanji'?'あらわれる漢字の、読みを当てる':SUBJ==='math'?'あらわれる問題を、早く解く':SUBJ==='memory'?'覚えて、早く答える':SUBJ==='mix'?'どの教科が来るか、お楽しみ':'小さなミニゲームを、早く解く'}</h2>
     <p class="sub" style="margin:0 0 10px">決まった数の問題を、早く走り切った人の勝ち。1問ずつ止まらず、当てたらすぐ次へ進みます。</p>
     ${subjHTML(SUBJ,true,'subj')}
     ${SUBJ!=='kanji'?mlvHTML(MLV,true,'mlv'):`<div class="sub">漢字の範囲（習う学年。「常用ぜんぶ」は常用漢字2136字）</div>
@@ -721,7 +724,7 @@ function loop(){if(!G||G.phase!=='play')return;const now=performance.now(),q=G.q
     if(e>=FF+ST+HOLD){G.fx=null;f.done();if(!G||G.phase!=='play')return;}}
   else if(c&&q){const p=Math.min(1,(now-q.t0)/1000/durOf(q));render(c,q,p);}
   const ck=$('#clock');if(ck)ck.textContent=fmt(clk);RAF=requestAnimationFrame(loop);}
-function viewResult(){const race=!!G.set,math=G.sub!=='kanji',lvId=race?G.set.lv:math?MLV:LV,best=store.get('aw-best')||{},bk=(G.sub==='math'?'m':G.sub==='puzzle'?'p':G.sub==='memory'?'r':'')+lvId+(G.keep?'k':'')+(NQ!==10?'-'+NQ:''),rec=!race&&(!best[bk]||G.total<best[bk]);if(rec){best[bk]=Math.round(G.total);store.set('aw-best',best);}
+function viewResult(){const race=!!G.set,math=G.sub!=='kanji',lvId=race?G.set.lv:math?MLV:LV,best=store.get('aw-best')||{},bk=(G.sub==='math'?'m':G.sub==='puzzle'?'p':G.sub==='memory'?'r':G.sub==='mix'?'x':'')+lvId+(G.keep?'k':'')+(NQ!==10?'-'+NQ:''),rec=!race&&(!best[bk]||G.total<best[bk]);if(rec){best[bk]=Math.round(G.total);store.set('aw-best',best);}
   $('#homeb').hidden=true;const lv=(math?lvOf(G.sub):LEVELS).find(l=>l.id===lvId);
   setTimeout(drawCharts,0);
   $('#app').innerHTML=`${race?`<section class="card" id="standing">${standHTML()}</section>`:''}<section class="card">
@@ -736,7 +739,7 @@ function viewResult(){const race=!!G.set,math=G.sub!=='kanji',lvId=race?G.set.lv
 // ===== 操作 =====
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='lv'){LV=b.dataset.lv;store.set('aw-lv',LV);viewHome();if(needChu(LV)&&!CHU)loadChu().then(()=>{if(!G)viewHome();}).catch(()=>{});}
-  else if(a==='start'){if(SUBJ==='kanji'&&needChu(LV)&&!CHU){b.disabled=true;b.textContent='中学の漢字を読みこみ中…';loadChu().then(startRace).catch(()=>{b.disabled=false;b.textContent='読みこめませんでした。もう一度押す';});}else startRace();}
+  else if(a==='start'){if(((SUBJ==='kanji'&&needChu(LV))||(SUBJ==='mix'&&needChu(MIXK[MLV])))&&!CHU){b.disabled=true;b.textContent='中学の漢字を読みこみ中…';loadChu().then(startRace).catch(()=>{b.disabled=false;b.textContent='読みこめませんでした。もう一度押す';});}else startRace();}
   else if(a==='home'){if(G&&G.set){send({t:'quit'});G=null;cancelAnimationFrame(RAF);$('#homeb').hidden=true;route();return;}viewHome();}
   else if(a==='create'){saveName();createRoom();}
   else if(a==='join'){saveName();joinRoom(($('#code')||{}).value||'');}
@@ -748,7 +751,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='ex'){exPress(b.dataset.v);}
   else if(a==='pick'){pickPress(b.dataset.v);}
   else if(a==='exok'){exSubmit();}
-  else if(a==='subj'){SUBJ=['math','puzzle','memory'].includes(b.dataset.s)?b.dataset.s:'kanji';store.set('aw-subj',SUBJ);viewHome();}
+  else if(a==='subj'){SUBJ=['math','puzzle','memory','mix'].includes(b.dataset.s)?b.dataset.s:'kanji';store.set('aw-subj',SUBJ);viewHome();}
   else if(a==='mlv'){MLV=b.dataset.lv;store.set('aw-mlv',MLV);viewHome();}
   else if(a==='rsubj'){send({t:'subj',s:b.dataset.s});}
   else if(a==='rmlv'){send({t:'mlv',lv:b.dataset.lv});}
@@ -793,7 +796,10 @@ function addPlayer(tok,name){const id='p'+H.nid++;H.players.push({id,tok,name:na
 const pub=()=>({phase:H.phase,lv:H.lv,off:H.off,subj:H.subj,mlv:H.mlv,keep:H.keep,n:H.n,gid:H.gid,code:NET.code,hostId:H.hostId,players:H.players.map(p=>({id:p.id,name:p.name,online:p.online,i:p.i,miss:p.miss,done:p.done,time:p.time,run:p.run,c:p.c,laps:p.laps,quit:p.quit}))});
 function push(){if(!H)return;const v=pub();NET.conns.forEach(c=>sendTo(c,{t:'view',v,you:c._pid||null}));setView(v,H.hostId);}
 function sendTo(c,m){if(c&&c.open){try{c.send(m);}catch(e){}}}
-async function buildSet(lv){if(H.subj!=='kanji'){const ml=H.mlv,ms=modeList(H.subj,H.off),main=ms.map(m=>makeMath(m,ml)),spare={};for(const m of modesOf(H.subj))spare[m]=Array.from({length:12},()=>makeMath(m,ml));return {subj:H.subj,lv:ml,main,spare,kj:{}};}
+async function buildSet(lv){if(H.subj==='mix'){const ml=H.mlv,kl=MIXK[ml];if(needChu(kl))await loadChu();const pool=shuffle(POOL[kl].slice()),used=new Set(),take=()=>{const k=pool.find(k=>!used.has(k));used.add(k);return k;};
+    const mk=m=>MATH[m]?makeMath(m,ml):makeQ(take(),m),main=modeList('mix',H.off).map(mk),spare={};for(const m of modesOf('mix'))spare[m]=Array.from({length:MATH[m]?8:12},()=>mk(m)).filter(q=>q.k);
+    const kj={};for(const k of used)if(k)kj[k]=KJ[k];return {subj:'mix',lv:ml,main,spare,kj};}
+  if(H.subj!=='kanji'){const ml=H.mlv,ms=modeList(H.subj,H.off),main=ms.map(m=>makeMath(m,ml)),spare={};for(const m of modesOf(H.subj))spare[m]=Array.from({length:12},()=>makeMath(m,ml));return {subj:H.subj,lv:ml,main,spare,kj:{}};}
   if(needChu(lv))await loadChu();const pool=shuffle(POOL[lv].slice()),ms=modeList('kanji',H.off),used=new Set(),take=()=>{const k=pool.find(k=>!used.has(k));used.add(k);return k;};
   const main=ms.map(m=>makeQ(take(),m)),spare={};for(const m of MKEYS)spare[m]=Array.from({length:12},()=>makeQ(take(),m)).filter(q=>q.k);
   const kj={};for(const k of used)if(k)kj[k]=KJ[k];return {subj:'kanji',lv,main,spare,kj};}
@@ -801,7 +807,7 @@ const lapsOf=m=>Array.isArray(m.laps)?m.laps.slice(0,NQ).map(x=>Math.max(0,+x||0
 function allDone(){return H.players.filter(p=>p.run&&p.online&&!p.quit).every(p=>p.done);}
 async function act(pid,m){if(!H||!m)return;const isHost=pid===H.hostId,P=H.players.find(p=>p.id===pid);
   switch(m.t){
-    case 'subj':if(isHost&&H.phase!=='race'){H.subj=['math','puzzle','memory'].includes(m.s)?m.s:'kanji';SUBJ=H.subj;store.set('aw-subj',SUBJ);}break;
+    case 'subj':if(isHost&&H.phase!=='race'){H.subj=['math','puzzle','memory','mix'].includes(m.s)?m.s:'kanji';SUBJ=H.subj;store.set('aw-subj',SUBJ);}break;
     case 'mlv':if(isHost&&H.phase!=='race'&&MLEVELS.some(l=>l.id===m.lv)){H.mlv=m.lv;MLV=m.lv;store.set('aw-mlv',MLV);}break;
     case 'lv':if(isHost&&H.phase!=='race'&&LEVELS.some(l=>l.id===m.lv)){H.lv=m.lv;LV=m.lv;store.set('aw-lv',LV);}break;
     case 'start':{if(!isHost||H.phase==='race'||H.busy)return;H.busy=true;push();NQ=H.n;let set;try{set=await buildSet(H.lv);}catch(e){H.busy=false;NET.status='中学の漢字を読みこめませんでした';push();return;}
