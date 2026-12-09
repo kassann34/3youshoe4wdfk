@@ -173,7 +173,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v20 試作</small></div>
+    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v21 試作</small></div>
     <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
   </header>
   <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
@@ -181,7 +181,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
-const VER=20;
+const VER=21;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -472,7 +472,7 @@ PZ.logic={make(lv){const opts=lv==='e'?['AND','OR','XOR']:lv==='n'?['AND','OR','
 
 // ===== 記憶（覚える時間のあとで答える） =====
 const shownFor=q=>(performance.now()-q.t0)/1000<MATH[q.m].T(q);// まだ覚える時間か
-const MEMSHP=['●','■','▲','◆','★','♥','✚','⬟','☂','♪','☀','☾'];
+const MEMSHP=['●','■','▲','◆','★','♥','✚','⬟','☂','♪','☀','☾','✿','☁','✈','⚑'];
 PZ.digit={make(lv){const n=lv==='e'?4:lv==='n'?6:8;let d='';for(let i=0;i<n;i++)d+=ri(i?0:1,9);return {d,ans:d};},
   T:q=>q.d.length*.75+.2,ans:'num',sol:q=>q.d,lab:()=>'数',txt:()=>'',
   draw(g,q,p,S,ink,red,showSol){const t=p*PZ.digit.T(q),n=q.d.length,i=Math.floor(t/.75);g.textAlign='center';g.textBaseline='middle';
@@ -501,11 +501,12 @@ PZ.pair={make(lv){const W=lv==='e'?3:4,H=lv==='e'?2:3,np=W*H/2,sy=shuffle(MEMSHP
       if(up){g.fillStyle=st&&st.done.includes(i)?css('--muted')||'#888':ink;g.font=`${cw*.42}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(v,x+cw/2,y+ch/2+cw*.02);}
       else{g.strokeStyle=css('--grid')||'#dbe9f4';g.lineWidth=1;rrect(g,x+cw*.18,y+ch*.18,cw*.64,ch*.64,cw*.06);g.stroke();}});
     if(p<1){g.fillStyle=red;g.fillRect(m,S*.04,(S-m*2)*(1-p),4);}}};
-PZ.gone={make(lv){const n=lv==='e'?5:lv==='n'?7:9,items=shuffle(MEMSHP.slice()).slice(0,n),pos=[];
+PZ.gone={make(lv){const n=lv==='e'?5:lv==='n'?7:9,sh=shuffle(MEMSHP.slice()),items=sh.slice(0,n),pos=[];
     // 4×3のマスから選んで少しずらす（重ならない）
     const slots=shuffle([...Array(12).keys()]).slice(0,n);for(const k of slots)pos.push({x:.17+(k%4)*.22+rand(-.05,.05),y:.22+Math.floor(k/4)*.28+rand(-.05,.05)});
     const miss=ri(0,n-1);// ボタン：消えたもの＋並んでいたほかの図形
-    const opts=shuffle([items[miss],...shuffle(items.filter((_,i)=>i!==miss)).slice(0,lv==='e'?3:5)]);return {items,pos,miss,opts,ans:items[miss]};},
+    // ほかの選択肢は、はじめから並んでいなかった図形。画面に残っているものからはしぼれない
+    const opts=shuffle([items[miss],...sh.slice(n,n+(lv==='e'?3:5))]);return {items,pos,miss,opts,ans:items[miss]};},
   T:q=>q.items.length*.35+.8,ans:'pick',picks:q=>q.opts.map(v=>[v,v]),pick:(q,v)=>shownFor(q)?undefined:v===q.ans?'ok':'ng',
   sol:q=>'消えたのは '+q.ans,lab:()=>'消',txt:q=>q.ans,
   draw(g,q,p,S,ink,red,showSol){const after=p>=1;g.textAlign='center';g.textBaseline='middle';
