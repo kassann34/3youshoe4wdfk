@@ -164,7 +164,8 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 .exbox{width:min(84vw,340px);display:grid;gap:6px}
 .exd,.exo{display:grid;gap:6px}.exd{grid-template-columns:repeat(4,minmax(0,1fr))}.exo{grid-template-columns:repeat(7,minmax(0,1fr))}
 .exd button,.exo button{min-height:48px;border:1.5px solid var(--ink);background:var(--paper);border-radius:6px;font-weight:700;font-size:20px;cursor:pointer;padding:0}
-.exd button{font-size:24px}.exd.pk{grid-template-columns:repeat(3,minmax(0,1fr))}.exd.pk.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.exd.pk.c4 button{font-size:24px}.exd.pk button{font-size:18px;min-height:52px}.exd button:disabled{opacity:.25;cursor:default}
+.exd button{font-size:24px}.exd.pk{grid-template-columns:repeat(3,minmax(0,1fr))}.exd.pk.c1{grid-template-columns:1fr}.exd.pk.c1 button{min-height:56px;font-size:20px}.exbox.shake{animation:sh .3s}
+.exd.pk.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.exd.pk.c4 button{font-size:24px}.exd.pk button{font-size:18px;min-height:52px}.exd button:disabled{opacity:.25;cursor:default}
 .exo button{font-size:18px;background:var(--p-soft)}
 #kc{touch-action:manipulation}.boxw.sl #kc{touch-action:none}
 @media (prefers-reduced-motion:reduce){.rv .bar i{transition:none}.ansrow input.shake{animation:none}}
@@ -173,7 +174,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v21 試作</small></div>
+    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v22 試作</small></div>
     <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
   </header>
   <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
@@ -181,7 +182,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
-const VER=21;
+const VER=22;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -501,18 +502,27 @@ PZ.pair={make(lv){const W=lv==='e'?3:4,H=lv==='e'?2:3,np=W*H/2,sy=shuffle(MEMSHP
       if(up){g.fillStyle=st&&st.done.includes(i)?css('--muted')||'#888':ink;g.font=`${cw*.42}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(v,x+cw/2,y+ch/2+cw*.02);}
       else{g.strokeStyle=css('--grid')||'#dbe9f4';g.lineWidth=1;rrect(g,x+cw*.18,y+ch*.18,cw*.64,ch*.64,cw*.06);g.stroke();}});
     if(p<1){g.fillStyle=red;g.fillRect(m,S*.04,(S-m*2)*(1-p),4);}}};
-PZ.gone={make(lv){const n=lv==='e'?5:lv==='n'?7:9,sh=shuffle(MEMSHP.slice()),items=sh.slice(0,n),pos=[];
-    // 4×3のマスから選んで少しずらす（重ならない）
-    const slots=shuffle([...Array(12).keys()]).slice(0,n);for(const k of slots)pos.push({x:.17+(k%4)*.22+rand(-.05,.05),y:.22+Math.floor(k/4)*.28+rand(-.05,.05)});
-    const miss=ri(0,n-1);// ボタン：消えたもの＋並んでいたほかの図形
+// 消えたのはどれ：覚えたら「覚えた！」→ かんたんな計算で時間をあける → 並べ直した残りを見て、消えたものを選ぶ
+PZ.gone={make(lv){const n=lv==='e'?5:lv==='n'?7:9,sh=shuffle(MEMSHP.slice()),items=sh.slice(0,n),miss=ri(0,n-1);
+    const place=()=>shuffle([...Array(12).keys()]).slice(0,n).map(k=>({x:.17+(k%4)*.22+rand(-.05,.05),y:.22+Math.floor(k/4)*.28+rand(-.05,.05)}));
     // ほかの選択肢は、はじめから並んでいなかった図形。画面に残っているものからはしぼれない
-    const opts=shuffle([items[miss],...sh.slice(n,n+(lv==='e'?3:5))]);return {items,pos,miss,opts,ans:items[miss]};},
-  T:q=>q.items.length*.35+.8,ans:'pick',picks:q=>q.opts.map(v=>[v,v]),pick:(q,v)=>shownFor(q)?undefined:v===q.ans?'ok':'ng',
+    const opts=shuffle([items[miss],...sh.slice(n,n+(lv==='e'?3:5))]);
+    const dist=Array.from({length:lv==='e'?1:lv==='n'?2:3},()=>{const a=ri(2,9),b=ri(2,9),ans=a+b,o=new Set([ans]);while(o.size<3)o.add(ans+pick([-2,-1,1,2,10,-10].filter(d=>ans+d>0)));return {a,b,ans,opts:shuffle([...o])};});
+    return {items,pos:place(),pos2:place(),miss,opts,dist,ans:items[miss]};},
+  T:()=>.3,ans:'pick',init:()=>({ph:'show',k:0}),
+  picks:(q,st)=>!st||st.ph==='show'?[['mem','覚えた！']]:st.ph==='dist'?q.dist[st.k].opts.map(v=>['c'+v,String(v)]):q.opts.map(v=>[v,v]),
+  pick(q,v,st){if(st.ph==='show'){if(v==='mem'){st.ph='dist';st.k=0;return 'more';}return;}
+    if(st.ph==='dist'){if(v!=='c'+q.dist[st.k].ans)return 'retry';st.k++;if(st.k>=q.dist.length)st.ph='ans';return 'more';}
+    return v===q.ans?'ok':'ng';},
   sol:q=>'消えたのは '+q.ans,lab:()=>'消',txt:q=>q.ans,
-  draw(g,q,p,S,ink,red,showSol){const after=p>=1;g.textAlign='center';g.textBaseline='middle';
-    q.items.forEach((v,i)=>{const x=q.pos[i].x*S,y=q.pos[i].y*S;if(after&&i===q.miss){if(showSol){g.fillStyle=red;g.font=`${S*.13}px sans-serif`;g.fillText(v,x,y);g.strokeStyle=red;g.lineWidth=2;g.beginPath();g.arc(x,y,S*.09,0,Math.PI*2);g.stroke();}return;}
-      g.fillStyle=ink;g.font=`${S*.13}px sans-serif`;g.fillText(v,x,y);});
-    if(!after){g.fillStyle=red;g.fillRect(S*.08,S*.04,S*.84*(1-p),4);}}};
+  draw(g,q,p,S,ink,red,showSol,st){g.textAlign='center';g.textBaseline='middle';const ph=showSol?'sol':st?st.ph:'show';
+    if(ph==='dist'){const d=q.dist[st.k];g.fillStyle=css('--muted')||'#888';g.font=`${S*.045}px "BIZ UDPGothic",sans-serif`;g.fillText(`ちょっと計算（${st.k+1} / ${q.dist.length}）`,S/2,S*.2);
+      g.fillStyle=ink;g.font=`700 ${S*.16}px "BIZ UDPGothic",sans-serif`;g.fillText(`${d.a} ＋ ${d.b}`,S/2,S*.5);return;}
+    const P=ph==='ans'?q.pos2:q.pos;
+    q.items.forEach((v,i)=>{if(ph==='ans'&&i===q.miss)return;const pt=ph==='ans'?P[i<q.miss?i:i-1]||P[i]:P[i],x=pt.x*S,y=pt.y*S;
+      g.fillStyle=ph==='sol'&&i===q.miss?red:ink;g.font=`${S*.13}px sans-serif`;g.globalAlpha=ph==='show'?Math.min(1,p*1.5+.2):1;g.fillText(v,x,y);g.globalAlpha=1;
+      if(ph==='sol'&&i===q.miss){g.strokeStyle=red;g.lineWidth=2;g.beginPath();g.arc(x,y,S*.09,0,Math.PI*2);g.stroke();}});
+    if(ph==='ans'){g.fillStyle=css('--muted')||'#888';g.font=`${S*.04}px "BIZ UDPGothic",sans-serif`;g.fillText('並べ直してあります。消えたのはどれ？',S/2,S*.955);}}};
 
 for(const k in PZ){MATH[k]=PZ[k];}
 Object.assign(MODES,{maze:{nm:'迷路',d:'入口から出られる出口を、ア・イ・ウから選ぶ',sub:'puzzle',ans:'pick'},
@@ -524,7 +534,7 @@ Object.assign(MODES,{maze:{nm:'迷路',d:'入口から出られる出口を、�
   digit:{nm:'数字おぼえ',d:'1つずつ出て消える数字を、出た順に打つ',sub:'memory',ans:'num'},
   flash:{nm:'光った順',d:'順に光ったマスを、同じ順に押す',sub:'memory',ans:'tap'},
   pair:{nm:'神経衰弱',d:'最初だけ見えるカードのペアを、全部そろえる',sub:'memory',ans:'tap'},
-  gone:{nm:'消えたのはどれ',d:'並んでいた図形のうち、消えた1つを選ぶ',sub:'memory',ans:'pick'}});
+  gone:{nm:'消えたのはどれ',d:'覚えたあと計算をはさみ、並べ直した残りから消えた1つを選ぶ',sub:'memory',ans:'pick'}});
 // ----- 算数の絵 -----
 function rrect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
 const PIPS={1:[[.5,.5]],2:[[.27,.27],[.73,.73]],3:[[.27,.27],[.5,.5],[.73,.73]],4:[[.27,.27],[.73,.27],[.27,.73],[.73,.73]],5:[[.27,.27],[.73,.27],[.5,.5],[.27,.73],[.73,.73]],6:[[.27,.25],[.73,.25],[.27,.5],[.73,.5],[.27,.75],[.73,.75]]};
@@ -694,16 +704,18 @@ function updHud(){if(!G)return;updRiv();const d=$('#dots');if(d)d.innerHTML=Arra
   const t=$('#qline'),tq=G.fx?G.fx.q:G.q;if(t&&tq)t.innerHTML=`<b>(${G.fx&&G.fx.kind==='ok'?G.i:G.i+1})</b>${QL[tq.m]||'読みを書きなさい。'}<span class="sub">〔${MODES[tq.m].nm}〕</span>`;
   const m=$('#miss'),fq=G.fx&&G.fx.q,lm=G.lastMiss;if(m&&G.fx&&G.fx.kind==='ok'){m.innerHTML=MATH[fq.m]?`<b>${esc(MATH[fq.m].sol(fq))}</b>`:`<b>${esc(fq.k)}</b>　${esc(G.fx.a)}`;}
   else if(m)m.innerHTML=lm&&!lm.k?(lm.a?`「${esc(lm.a)}」ではありません`:'ちがいます'):lm&&lm.q&&MATH[lm.q.m]?`さっきの答えは <b>${esc(MATH[lm.q.m].sol(lm.q))}</b>`:lm?`さっきの漢字は <b>${esc(lm.k)}</b>（${esc(KJ[lm.k].y.slice(0,4).join('・'))}）`:'';}
-const QL={digit:'出た数字を、出た順に書きなさい。',flash:'光ったマスを、同じ順に押しなさい。',pair:'同じ絵のペアを、全部そろえなさい。',gone:'消えた図形を選びなさい。',comp:'上の列の相手を、左から順に押しなさい。',logic:'表のどの行にも合うように、？に入る回路を選びなさい。',maze:'入口（→）から出られる出口を選びなさい。',tsumi:'つみきは全部でいくつ？',slide:'1から順に並ぶように動かしなさい。',rail:'赤い枠のマスに置くレールを、スタートから見た向きで選びなさい。',dice:'目の合計を書きなさい。',m10:'4つの数を1回ずつ使って、10を作りなさい。',ord:'小さい順に押しなさい。',kan:'計算して、答えを数字で書きなさい。'};
+const QL={digit:'出た数字を、出た順に書きなさい。',flash:'光ったマスを、同じ順に押しなさい。',pair:'同じ絵のペアを、全部そろえなさい。',gone:'覚えたら「覚えた！」。計算のあと、消えた図形を選びなさい。',comp:'上の列の相手を、左から順に押しなさい。',logic:'表のどの行にも合うように、？に入る回路を選びなさい。',maze:'入口（→）から出られる出口を選びなさい。',tsumi:'つみきは全部でいくつ？',slide:'1から順に並ぶように動かしなさい。',rail:'赤い枠のマスに置くレールを、スタートから見た向きで選びなさい。',dice:'目の合計を書きなさい。',m10:'4つの数を1回ずつ使って、10を作りなさい。',ord:'小さい順に押しなさい。',kan:'計算して、答えを数字で書きなさい。'};
 function setInput(){const q=G.q,A=MODES[q.m].ans,af=$('#af'),inp=$('#ans'),ex=$('#exbox'),tn=$('#tapnote'),sk=$('#skipb');if(!af)return;
   G.ps=MATH[q.m]&&MATH[q.m].init?MATH[q.m].init(q):{};const bw=document.querySelector('.boxw');if(bw){bw.classList.toggle('nx',!!MATH[q.m]);bw.classList.toggle('sl',q.m==='slide');}
   af.hidden=!(A==='kana'||A==='num');ex.hidden=!(A==='expr'||A==='pick');tn.hidden=A!=='tap';tn.textContent=q.m==='flash'?'光り終わったら、同じ順に押してください':q.m==='pair'?'2枚ずつめくって、同じ絵をそろえてください':q.m==='slide'?'タイルを押すか、指でなぞると、空いたところへ動きます':'マスの中の数を、小さいものから押してください';if(sk)sk.textContent=A==='kana'?'別の漢字にする':'別の問題にする';
   if(A==='kana'||A==='num'){const im=A==='num'?'numeric':'text';if(inp.getAttribute('inputmode')!==im){inp.setAttribute('inputmode',im);inp.placeholder=A==='num'?'答え':'よみ';inp.setAttribute('aria-label',A==='num'?'答え（数字）':'読み（ひらがな）');if(document.activeElement===inp){inp.blur();setTimeout(()=>inp.focus(),0);}}}
   else if(document.activeElement===inp)inp.blur();
   if(A==='expr'){G.ex={ts:[],used:[]};ex.innerHTML=`<div class="exd">${q.d.map((v,i)=>`<button type="button" data-act="ex" data-v="d${i}">${v}</button>`).join('')}</div><div class="exo">${['+','-','*','/','(',')'].map(o=>`<button type="button" data-act="ex" data-v="${o}" aria-label="${OPC[o]||o}">${OPC[o]||(o==='('?'（':'）')}</button>`).join('')}<button type="button" data-act="ex" data-v="bs" aria-label="ひとつ消す">⌫</button></div><button class="btn primary wide" type="button" data-act="exok">答える</button>`;updEx();}
-  if(A==='pick'){ex.innerHTML=`<div class="exd pk${MATH[q.m].picks(q).length===4?' c4':''}">${MATH[q.m].picks(q).map(([v,l])=>`<button type="button" data-act="pick" data-v="${v}">${l}</button>`).join('')}</div>`;}
+  if(A==='pick')setPicks();
   if(A==='tap'){G.tap=[];G.tapq=q;}}
+function setPicks(){const q=G.q,ex=$('#exbox');if(!ex)return;const ps=MATH[q.m].picks(q,G.ps),cl=ps.length===1?' c1':ps.length===4?' c4':'';ex.innerHTML=`<div class="exd pk${cl}">${ps.map(([v,l])=>`<button type="button" data-act="pick" data-v="${v}">${l}</button>`).join('')}</div>`;}
 function pickPress(v){if(!G||G.phase!=='play'||G.fx||performance.now()<G.lock)return;const q=G.q,M=MATH[q.m];if(!M||!M.pick)return;const r=M.pick(q,v,G.ps);
+  if(r==='more'&&q.m==='gone'){setPicks();updHud();return;}if(r==='retry'){const ex=$('#exbox');if(ex){ex.classList.remove('shake');void ex.offsetWidth;ex.classList.add('shake');}return;}
   if(r==='ok')correct(q.m==='maze'?'アイウ'[+v]:q.m==='logic'||q.m==='gone'?v:'○');else if(r==='ng')wrong(q.m==='maze'?'アイウ'[+v]:q.m==='rail'?({L:'左',S:'まっすぐ',R:'右'})[v]:v);}
 function focusIn(){const inp=$('#ans'),af=$('#af');if(inp&&af&&!af.hidden)inp.focus();}
 function updEx(){if(!G||!G.ex)return;document.querySelectorAll('#exbox [data-v^=d]').forEach(b=>{b.disabled=G.ex.used.includes(+b.dataset.v.slice(1));});}
@@ -925,7 +937,7 @@ function updRiv(){const el=$('#riv');if(!el)return;if(!G||!G.set||!V){el.innerHT
   el.innerHTML=ranked().map(p=>`<div class="rv ${p.id===MYID?'me':''}"><b style="color:${colOf(p)}">${esc(p.name)}</b><span class="bar"><i style="width:${(p.id===MYID?G.i:p.i)/NQ*100}%;background:${colOf(p)}"></i></span><span>${p.id===MYID?(G.i>=NQ?'ゴール':`${G.i}/${NQ}`):fmtP(p)}</span></div>`).join('');}
 
 window.__ans=()=>{if(!G||!G.q)return null;const q=G.q;
-  if(q.m==='gone')return '#wait:'+MATH.gone.T(q)+'#pick:'+q.ans;
+  if(q.m==='gone')return '#pick:mem,'+q.dist.map(d=>'c'+d.ans).join(',')+','+q.ans;
   if(q.m==='flash')return '#wait:'+MATH.flash.T(q)+'#tap:'+JSON.stringify(q.seq.map(c=>({x:.1+(c%q.N+.5)*(.8/q.N),y:.1+(Math.floor(c/q.N)+.5)*(.8/q.N)})));
   if(q.m==='pair'){const cw=.84/q.W,ch=Math.min(cw*1.25,.84/q.H),oy=.5-ch*q.H/2,P=i=>({x:.08+(i%q.W+.5)*cw,y:oy+(Math.floor(i/q.W)+.5)*ch}),seen=new Set(),t=[];q.cards.forEach((v,i)=>{if(seen.has(i))return;const j=q.cards.findIndex((w,k)=>k!==i&&w===v);seen.add(i);seen.add(j);t.push(P(i),P(j));});return '#wait:'+MATH.pair.T(q)+'#tap:'+JSON.stringify(t);}
   if(q.m==='maze')return '#pick:'+q.ans;if(q.m==='logic')return '#pick:'+q.ans;if(q.m==='comp')return '#pick:'+[...MATH.comp.sol(q)].join(',');if(q.m==='rail')return '#pick:'+q.turns.slice().reverse().join(',');
