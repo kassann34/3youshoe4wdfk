@@ -168,7 +168,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v14 試作</small></div>
+    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v15 試作</small></div>
     <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
   </header>
   <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
@@ -176,7 +176,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
-const VER=14;
+const VER=15;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -399,7 +399,7 @@ const PZ={
       if(st&&!showSol){g.fillStyle=css('--muted')||'#888';g.font=`${S*.04}px "BIZ UDPGothic",sans-serif`;g.textAlign='center';g.fillText(`${st.moves} 手`,S/2,S*.95);}}},
 
   // ---- 逆順レールつなぎ：ゴールのとなりから、スタート側へ。向きはスタートから見た左・まっすぐ・右 ----
-  rail:{make(lv){const N=lv==='e'?4:lv==='n'?5:6,want=lv==='e'?[4,6]:lv==='n'?[6,9]:[9,13];
+  rail:{make(lv){const N=lv==='e'?3:lv==='n'?4:5,want=lv==='e'?[3,4]:lv==='n'?[4,6]:[6,8];
       for(let tries=0;tries<400;tries++){const sx=0,sy=ri(0,N-1),path=[[sx,sy]],used=new Set([sx+','+sy]);let d=1;// 右向きに出発
         const len=ri(want[0],want[1])+2;let ok=true;
         while(path.length<len){const [x,y]=path[path.length-1],opts=[d,(d+3)%4,(d+1)%4].filter(nd=>{const a=x+DIRS[nd][0],b=y+DIRS[nd][1];return a>=0&&b>=0&&a<N&&b<N&&!used.has(a+','+b);});
