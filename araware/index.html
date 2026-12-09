@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>小テスト（漢字読み・算数）</title>
+<title>小テスト（漢字読み・算数・パズル）</title>
 <meta name="description" content="モザイクやジグソーで少しずつあらわれる漢字の読みを打って、早く解き終えた人が勝ちの小テスト。みんなでレースもできる">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,7 +57,7 @@ header.top{display:flex;align-items:flex-end;gap:10px;margin-bottom:12px;padding
 button:focus-visible,input:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 /* えらぶところ：えらんだものに赤ペンで丸 */
 .lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 14px}
-.lv.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.lv.nq{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lv.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.lv.kp.s3{grid-template-columns:repeat(3,minmax(0,1fr))}.lv.nq{grid-template-columns:repeat(4,minmax(0,1fr))}
 .lv button{position:relative;min-height:52px;border:1px solid var(--rule);background:var(--paper);border-radius:4px;cursor:pointer;font-weight:700;line-height:1.25;padding:4px}
 .lv.nq button{min-height:44px}
 .lv button small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
@@ -88,6 +88,7 @@ ol.rules li+li{margin-top:4px}
 .qline b{font-weight:700;margin-right:4px}
 .boxw{position:relative;width:min(84vw,340px);aspect-ratio:1;background:var(--box);border:2px solid var(--ink)}
 .boxw::before,.boxw::after{content:"";position:absolute;pointer-events:none}
+.boxw.nx::before,.boxw.nx::after{display:none}
 .boxw::before{left:50%;top:0;bottom:0;border-left:1.5px dashed var(--rule)}
 .boxw::after{top:50%;left:0;right:0;border-top:1.5px dashed var(--rule)}
 #kc{position:relative;z-index:1;width:100%;height:100%;display:block}
@@ -158,7 +159,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 .exbox{width:min(84vw,340px);display:grid;gap:6px}
 .exd,.exo{display:grid;gap:6px}.exd{grid-template-columns:repeat(4,minmax(0,1fr))}.exo{grid-template-columns:repeat(7,minmax(0,1fr))}
 .exd button,.exo button{min-height:48px;border:1.5px solid var(--ink);background:var(--paper);border-radius:6px;font-weight:700;font-size:20px;cursor:pointer;padding:0}
-.exd button{font-size:24px}.exd button:disabled{opacity:.25;cursor:default}
+.exd button{font-size:24px}.exd.pk{grid-template-columns:repeat(3,minmax(0,1fr))}.exd.pk button{font-size:18px;min-height:52px}.exd button:disabled{opacity:.25;cursor:default}
 .exo button{font-size:18px;background:var(--p-soft)}
 #kc{touch-action:manipulation}
 @media (prefers-reduced-motion:reduce){.rv .bar i{transition:none}.ansrow input.shake{animation:none}}
@@ -167,7 +168,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v13 試作</small></div>
+    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v14 試作</small></div>
     <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
   </header>
   <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
@@ -175,7 +176,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
-const VER=13;
+const VER=14;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -198,9 +199,11 @@ Object.assign(MODES,{
 for(const m of ['mosaic','rand','zoom','jig'])Object.assign(MODES[m],{sub:'kanji',ans:'kana'});
 const modesOf=sub=>Object.keys(MODES).filter(m=>MODES[m].sub===sub);
 const MKEYS=modesOf('kanji');
-const SUBS={kanji:{nm:'漢字読み',full:'国語・漢字の読み'},math:{nm:'算数',full:'算数'}};
+const SUBS={kanji:{nm:'漢字読み',full:'漢字の読み'},math:{nm:'算数',full:'算数'},puzzle:{nm:'パズル',full:'パズル'}};
+const PLEVELS=[{id:'e',nm:'やさしい',d:'小さめ'},{id:'n',nm:'ふつう',d:'ほどほど'},{id:'h',nm:'むずかしい',d:'大きめ・手数多め'}];
+const lvOf=sub=>sub==='puzzle'?PLEVELS:MLEVELS;
 const MLEVELS=[{id:'e',nm:'やさしい',d:'たし算・ひき算'},{id:'n',nm:'ふつう',d:'かけ算・負の数・小数'},{id:'h',nm:'むずかしい',d:'わり算・分数'}];
-let SUBJ=store.get('aw-subj')==='math'?'math':'kanji',MLV=['e','n','h'].includes(store.get('aw-mlv'))?store.get('aw-mlv'):'e';
+let SUBJ=['math','puzzle'].includes(store.get('aw-subj'))?store.get('aw-subj'):'kanji',MLV=['e','n','h'].includes(store.get('aw-mlv'))?store.get('aw-mlv'):'e';
 // g=7 は中学で習う常用漢字（kanji_chu.json、選んだときに読みこむ）
 const LEVELS=[{id:'12',nm:'小1・2',g:[1,2]},{id:'34',nm:'小3・4',g:[3,4]},{id:'56',nm:'小5・6',g:[5,6]},{id:'all',nm:'小学ぜんぶ',g:[1,2,3,4,5,6]},{id:'chu',nm:'中学',g:[7],n:1110},{id:'jo',nm:'常用ぜんぶ',g:[1,2,3,4,5,6,7],n:2136}];
 let CHU=false;
@@ -295,6 +298,147 @@ const MATH={
       const ans=o==='+'?a+b:o==='-'?a-b:o==='*'?a*b:a/b;return {a,b,o,ans,s:kanNum(a)+OPC[o]+kanNum(b)};},
     T:q=>.32*q.s.length+.3,sol:q=>`${q.a}${OPC[q.o]}${q.b}＝${q.ans}`,lab:()=>'漢',txt:q=>q.s}};
 const valText=c=>c.f?`${c.f.n<0?'−':''}${Math.abs(c.f.n)}/${c.f.d}`:c.s.replace('-','−');
+// ===== パズル（迷路・つみき・ミニ数独・スライド・逆順レール） =====
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];// 上・右・下・左（x,y）
+const PZ={
+  // ---- 迷路：入口から出られる出口は1つだけ。ア・イ・ウから選ぶ ----
+  maze:{make(lv){const N=lv==='e'?5:lv==='n'?7:9,id=(x,y)=>y*N+x,open=new Set(),ek=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+      const seen=new Set([0]),st=[0];while(st.length){const c=st[st.length-1],x=c%N,y=Math.floor(c/N);
+        const nb=DIRS.map(([dx,dy])=>[x+dx,y+dy]).filter(([a,b])=>a>=0&&b>=0&&a<N&&b<N&&!seen.has(id(a,b)));
+        if(!nb.length){st.pop();continue;}const [a,b]=pick(nb),n=id(a,b);open.add(ek(c,n));seen.add(n);st.push(n);}
+      const ent=id(0,Math.floor(N/2));
+      // 出口の候補：上・右・下のふち（入口から遠めのマス）
+      const cand=[];for(let i=1;i<N;i++){cand.push({c:id(i,0),side:0});cand.push({c:id(i,N-1),side:2});cand.push({c:id(N-1,i),side:1});}
+      for(let tries=0;tries<200;tries++){const ex=shuffle(cand.slice()).filter((e,i,a)=>a.findIndex(o=>o.c===e.c)===i).slice(0,3);
+        if(new Set(ex.map(e=>e.c)).size<3)continue;const ok=ex.every((e,i)=>ex.every((f,j)=>i===j||Math.abs(e.c%N-f.c%N)+Math.abs(Math.floor(e.c/N)-Math.floor(f.c/N))>=2));if(!ok)continue;
+        const ans=ri(0,2),edges=new Set(open);
+        // ちがう出口へは、その出口の手前の通路をふさいで行けなくする
+        const reach=(E,from)=>{const s=new Set([from]),q=[from];while(q.length){const c=q.shift(),x=c%N,y=Math.floor(c/N);for(const [dx,dy] of DIRS){const a=x+dx,b=y+dy;if(a<0||b<0||a>=N||b>=N)continue;const n=id(a,b);if(!s.has(n)&&E.has(ek(c,n))){s.add(n);q.push(n);}}}return s;};
+        const path=(E,from,to)=>{const pr={[from]:-1},q=[from];while(q.length){const c=q.shift();if(c===to)break;const x=c%N,y=Math.floor(c/N);for(const [dx,dy] of DIRS){const a=x+dx,b=y+dy;if(a<0||b<0||a>=N||b>=N)continue;const n=id(a,b);if(!(n in pr)&&E.has(ek(c,n))){pr[n]=c;q.push(n);}}}const r=[];let c=to;while(c!==-1&&c!==undefined){r.push(c);c=pr[c];}return r.reverse();};
+        let good=true;for(let i=0;i<3;i++){if(i===ans)continue;const p=path(edges,ent,ex[i].c),onA=new Set(path(edges,ent,ex[ans].c));
+          let cut=false;for(let k=p.length-1;k>0;k--){if(!onA.has(p[k])){edges.delete(ek(p[k-1],p[k]));cut=true;break;}}if(!cut){good=false;break;}}
+        if(!good)continue;const R=reach(edges,ent);if(!R.has(ex[ans].c)||ex.some((e,i)=>i!==ans&&R.has(e.c)))continue;
+        return {N,edges:[...edges],ent,ex,ans,route:path(edges,ent,ex[ans].c)};}
+      return PZ.maze.make(lv);},
+    T:()=>.5,ans:'pick',picks:()=>[['0','ア'],['1','イ'],['2','ウ']],
+    pick(q,v,st){return +v===q.ans?'ok':'ng';},
+    sol:q=>'出口は'+'アイウ'[q.ans],lab:()=>'迷',txt:q=>'出口 '+'アイウ'[q.ans],
+    draw(g,q,p,S,ink,red,showSol){const N=q.N,m=S*.1,c=(S-m*2)/N,E=new Set(q.edges),ek=(a,b)=>a<b?a+'-'+b:b+'-'+a,X=i=>m+(i%N)*c,Y=i=>m+Math.floor(i/N)*c;
+      g.lineCap='round';g.strokeStyle=ink;g.lineWidth=Math.max(2,c*.09);g.beginPath();
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;
+        if(x<N-1&&!E.has(ek(i,i+1))){g.moveTo(m+(x+1)*c,m+y*c);g.lineTo(m+(x+1)*c,m+(y+1)*c);}
+        if(y<N-1&&!E.has(ek(i,i+N))){g.moveTo(m+x*c,m+(y+1)*c);g.lineTo(m+(x+1)*c,m+(y+1)*c);}}
+      // 外わく（入口と出口はあける）
+      const gaps=new Set([q.ent+':3',...q.ex.map(e=>e.c+':'+e.side)]);
+      for(let i=0;i<N;i++){[[i,0,0],[N-1,i,1],[i,N-1,2],[0,i,3]].forEach(([x,y,sd])=>{const k=(y*N+x)+':'+sd;if(gaps.has(k))return;const x0=m+x*c,y0=m+y*c;
+        if(sd===0){g.moveTo(x0,y0);g.lineTo(x0+c,y0);}if(sd===2){g.moveTo(x0,y0+c);g.lineTo(x0+c,y0+c);}if(sd===1){g.moveTo(x0+c,y0);g.lineTo(x0+c,y0+c);}if(sd===3){g.moveTo(x0,y0);g.lineTo(x0,y0+c);}});}
+      g.stroke();
+      // 入口の矢印と出口の名前
+      const fs=Math.max(12,Math.min(c*.7,S*.06));g.fillStyle=red;g.font=`700 ${fs}px "BIZ UDPGothic",sans-serif`;g.textAlign='center';g.textBaseline='middle';
+      g.fillText('→',m*.5,Y(q.ent)+c/2);g.fillStyle=ink;
+      q.ex.forEach((e,i)=>{const x=X(e.c)+c/2,y=Y(e.c)+c/2,o=m*.5;g.fillText('アイウ'[i],e.side===1?S-o:x,e.side===0?o:e.side===2?S-o:y);});
+      if(showSol){g.strokeStyle=red;g.lineWidth=Math.max(2,c*.18);g.lineJoin='round';g.beginPath();q.route.forEach((i,k)=>{const x=X(i)+c/2,y=Y(i)+c/2;k?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();}}},
+
+  // ---- つみき：後ろほど高い山（上の面はぜんぶ見える）。全部でいくつ ----
+  tsumi:{make(lv){const n=lv==='h'?4:3,mx=lv==='e'?2:lv==='n'?3:4,h=[];
+      for(let i=0;i<n;i++){h.push([]);for(let j=0;j<n;j++){const lim=Math.min(i?h[i-1][j]:mx,j?h[i][j-1]:mx);h[i].push(ri(i+j===0?1:0,lim));}}
+      if(h.flat().reduce((a,b)=>a+b,0)<3)return PZ.tsumi.make(lv);return {n,h,ans:h.flat().reduce((a,b)=>a+b,0)};},
+    T:q=>.4+Math.max(...q.h.flat())*.55,ans:'num',
+    sol:q=>`ぜんぶで ${q.ans} こ`,lab:()=>'積',txt:q=>q.ans+'こ',
+    draw(g,q,p,S,ink,red,showSol){const n=q.n,mx=Math.max(...q.h.flat()),t=p*PZ.tsumi.T(q),w=S*.72/(n+1),hh=w*.62;
+      const ox=S/2,oy=S*.5-(mx*hh)/2+n*w*.12,P=(i,j,z)=>[ox+(j-i)*w/2,oy+(i+j)*w/4-z*hh];
+      const top=css('--box')||'#fff',lf=css('--grid')||'#dbe9f4',rt=css('--rule')||'#a9c1d4';
+      const cells=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)for(let z=0;z<q.h[i][j];z++)cells.push([i,j,z]);
+      cells.sort((a,b)=>a[2]-b[2]||(a[0]+a[1])-(b[0]+b[1]));
+      g.lineJoin='round';g.lineWidth=Math.max(1.2,S*.004);g.strokeStyle=ink;
+      for(const [i,j,z] of cells){const st=.4+z*.55;if(t<st)continue;const drop=Math.max(0,1-(t-st)/.25)*hh*.8;g.save();g.translate(0,-drop);
+        const A=P(i,j,z+1),B=P(i,j+1,z+1),C=P(i+1,j+1,z+1),D=P(i+1,j,z+1),C0=P(i+1,j+1,z),B0=P(i,j+1,z),D0=P(i+1,j,z);
+        const poly=(pts,f)=>{g.beginPath();pts.forEach((pt,k)=>k?g.lineTo(...pt):g.moveTo(...pt));g.closePath();g.fillStyle=f;g.fill();g.stroke();};
+        poly([D,C,C0,D0],lf);poly([B,C,C0,B0],rt);poly([A,B,C,D],top);g.restore();}
+      if(showSol){g.fillStyle=red;g.font=`${S*.08}px "Klee One",sans-serif`;g.textAlign='center';g.fillText(PZ.tsumi.sol(q),S/2,S*.93);}}},
+
+  // ---- ミニ数独：★のマスに入る数だけ答える ----
+  sudo:{make(lv){const n=lv==='h'?6:4,br=2,bc=n===6?3:2;
+      const base=Array.from({length:n},(_,r)=>Array.from({length:n},(_,c)=>((r%br)*bc+Math.floor(r/br)+c)%n+1));
+      // 数字の入れかえ・帯の中の行の入れかえ・帯の入れかえ・列の入れかえ
+      const perm=shuffle([...Array(n).keys()].map(i=>i+1));let g0=base.map(r=>r.map(v=>perm[v-1]));
+      const bands=shuffle([...Array(n/br).keys()]),rows=[];bands.forEach(b=>shuffle([...Array(br).keys()]).forEach(r=>rows.push(b*br+r)));g0=rows.map(r=>g0[r]);
+      const stacks=shuffle([...Array(n/bc).keys()]),cols=[];stacks.forEach(s=>shuffle([...Array(bc).keys()]).forEach(c=>cols.push(s*bc+c)));g0=g0.map(r=>cols.map(c=>r[c]));
+      const star=ri(0,n*n-1),clue=g0.flat();
+      const ok=(b,i,v)=>{const r=Math.floor(i/n),c=i%n;for(let k=0;k<n;k++){if(b[r*n+k]===v||b[k*n+c]===v)return false;}const r0=r-r%br,c0=c-c%bc;for(let a=0;a<br;a++)for(let d=0;d<bc;d++)if(b[(r0+a)*n+c0+d]===v)return false;return true;};
+      // 答えがいくつかあっても、★のマスの数が1つに決まればよい
+      const starVals=b=>{const vals=new Set();let cnt=0;const rec=()=>{if(cnt>400||vals.size>1)return;const i=b.indexOf(0);if(i<0){vals.add(b[star]);cnt++;return;}for(let v=1;v<=n;v++)if(ok(b,i,v)){b[i]=v;rec();b[i]=0;}};rec();return cnt>400?new Set([0,-1]):vals;};
+      const keep=lv==='e'?10:lv==='n'?6:16;let cur=clue.slice();cur[star]=0;
+      for(const i of shuffle([...Array(n*n).keys()].filter(i=>i!==star))){if(cur.filter(v=>v).length<=keep)break;const t=cur.slice();t[i]=0;const sv=starVals(t.slice());if(sv.size===1)cur=t;}
+      return {n,br,bc,cells:cur,star,ans:g0.flat()[star]};},
+    T:()=>.4,ans:'num',sol:q=>`★は ${q.ans}`,lab:()=>'数',txt:q=>'★＝'+q.ans,
+    draw(g,q,p,S,ink,red,showSol){const n=q.n,m=S*.08,c=(S-m*2)/n;g.fillStyle=css('--box')||'#fff';g.fillRect(m,m,c*n,c*n);
+      for(let k=0;k<=n;k++){const th=k%q.bc===0?2.6:1;g.lineWidth=th;g.strokeStyle=ink;g.beginPath();g.moveTo(m+k*c,m);g.lineTo(m+k*c,m+n*c);g.stroke();
+        const tv=k%q.br===0?2.6:1;g.lineWidth=tv;g.beginPath();g.moveTo(m,m+k*c);g.lineTo(m+n*c,m+k*c);g.stroke();}
+      g.textAlign='center';g.textBaseline='middle';
+      q.cells.forEach((v,i)=>{const x=m+(i%n+.5)*c,y=m+(Math.floor(i/n)+.5)*c;
+        if(i===q.star){g.fillStyle=red;g.font=`${c*.55}px "Klee One",sans-serif`;g.fillText(showSol?q.ans:'★',x,y+c*.03);}
+        else if(v){g.fillStyle=ink;g.font=`700 ${c*.5}px "BIZ UDPGothic",sans-serif`;g.fillText(v,x,y+c*.03);}});}},
+
+  // ---- ミニスライド：空いたところのとなりを押して、1から順にそろえる ----
+  slide:{make(lv){const W=3,H=lv==='e'?2:3,mv=lv==='e'?6:lv==='n'?9:15,b=[...Array(W*H).keys()].map(i=>(i+1)%(W*H));
+      let z=W*H-1,prev=-1;for(let k=0;k<mv;k++){const x=z%W,y=Math.floor(z/W),nb=DIRS.map(([dx,dy])=>[x+dx,y+dy]).filter(([a,c])=>a>=0&&c>=0&&a<W&&c<H).map(([a,c])=>c*W+a).filter(i=>i!==prev);
+        const n=pick(nb);b[z]=b[n];b[n]=0;prev=z;z=n;}
+      if(b.every((v,i)=>v===(i+1)%(W*H)))return PZ.slide.make(lv);return {W,H,b,ans:'○'};},
+    T:()=>.3,ans:'tap',init:q=>({b:q.b.slice(),moves:0}),
+    tap(q,x,y,st){const m=.12,c=(1-m*2)/q.W,ox=m,oy=.5-c*q.H/2,cx=Math.floor((x-ox)/c),cy=Math.floor((y-oy)/c);if(cx<0||cy<0||cx>=q.W||cy>=q.H)return;
+      const i=cy*q.W+cx,z=st.b.indexOf(0),zx=z%q.W,zy=Math.floor(z/q.W);if(Math.abs(zx-cx)+Math.abs(zy-cy)!==1)return;st.b[z]=st.b[i];st.b[i]=0;st.moves++;st.last={i:z,from:i,t:performance.now()};
+      if(st.b.every((v,k)=>v===(k+1)%(q.W*q.H)))return 'ok';},
+    sol:()=>'そろった',lab:()=>'ス',txt:()=>'',
+    draw(g,q,p,S,ink,red,showSol,st){const b=showSol?[...Array(q.W*q.H).keys()].map(i=>(i+1)%(q.W*q.H)):(st?st.b:q.b),m=S*.12,c=(S-m*2)/q.W,oy=S/2-c*q.H/2;
+      g.fillStyle=css('--grid')||'#dbe9f4';rrect(g,m-4,oy-4,c*q.W+8,c*q.H+8,8);g.fill();
+      b.forEach((v,i)=>{if(!v)return;let x=m+(i%q.W)*c,y=oy+Math.floor(i/q.W)*c;
+        if(st&&st.last&&st.last.i===i){const a=Math.min(1,(performance.now()-st.last.t)/110),fx=m+(st.last.from%q.W)*c,fy=oy+Math.floor(st.last.from/q.W)*c;x=fx+(x-fx)*a;y=fy+(y-fy)*a;}
+        rrect(g,x+3,y+3,c-6,c-6,c*.12);g.fillStyle=css('--box')||'#fff';g.fill();g.lineWidth=2;g.strokeStyle=ink;g.stroke();
+        g.fillStyle=ink;g.font=`700 ${c*.45}px "BIZ UDPGothic",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(v,x+c/2,y+c/2+c*.02);});
+      if(st&&!showSol){g.fillStyle=css('--muted')||'#888';g.font=`${S*.04}px "BIZ UDPGothic",sans-serif`;g.textAlign='center';g.fillText(`${st.moves} 手`,S/2,S*.95);}}},
+
+  // ---- 逆順レールつなぎ：ゴールのとなりから、スタート側へ。向きはスタートから見た左・まっすぐ・右 ----
+  rail:{make(lv){const N=lv==='e'?4:lv==='n'?5:6,want=lv==='e'?[4,6]:lv==='n'?[6,9]:[9,13];
+      for(let tries=0;tries<400;tries++){const sx=0,sy=ri(0,N-1),path=[[sx,sy]],used=new Set([sx+','+sy]);let d=1;// 右向きに出発
+        const len=ri(want[0],want[1])+2;let ok=true;
+        while(path.length<len){const [x,y]=path[path.length-1],opts=[d,(d+3)%4,(d+1)%4].filter(nd=>{const a=x+DIRS[nd][0],b=y+DIRS[nd][1];return a>=0&&b>=0&&a<N&&b<N&&!used.has(a+','+b);});
+          if(!opts.length){ok=false;break;}const nd=Math.random()<.4&&opts.includes(d)?d:pick(opts);d=nd;const a=x+DIRS[d][0],b=y+DIRS[d][1];path.push([a,b]);used.add(a+','+b);}
+        if(!ok)continue;
+        const turns=[];for(let k=1;k<path.length-1;k++){const din=DIRS.findIndex(([dx,dy])=>dx===path[k][0]-path[k-1][0]&&dy===path[k][1]-path[k-1][1]),dout=DIRS.findIndex(([dx,dy])=>dx===path[k+1][0]-path[k][0]&&dy===path[k+1][1]-path[k][1]);turns.push(dout===din?'S':dout===(din+1)%4?'R':'L');}
+        if(new Set(turns).size<(lv==='e'?2:3))continue;return {N,path,turns,ans:'○'};}
+      return PZ.rail.make('e');},
+    T:()=>.5,ans:'pick',init:()=>({k:0}),picks:()=>[['L','↰ 左'],['S','↑ まっすぐ'],['R','↱ 右']],
+    // st.k：ゴール側から何枚置いたか
+    pick(q,v,st){const idx=q.turns.length-1-st.k;if(q.turns[idx]!==v)return 'ng';st.k++;return st.k>=q.turns.length?'ok':'more';},
+    sol:q=>q.turns.map(t=>({L:'左',S:'直',R:'右'})[t]).join('→'),lab:()=>'線',txt:q=>q.turns.map(t=>({L:'左',S:'直',R:'右'})[t]).join(''),
+    draw(g,q,p,S,ink,red,showSol,st){const N=q.N,m=S*.08,c=(S-m*2)/N,C=([x,y])=>[m+(x+.5)*c,m+(y+.5)*c],placed=showSol?q.turns.length:st?st.k:0,nT=q.turns.length;
+      g.strokeStyle=css('--rule')||'#ccc';g.lineWidth=1;for(let k=0;k<=N;k++){g.beginPath();g.moveTo(m+k*c,m);g.lineTo(m+k*c,m+N*c);g.moveTo(m,m+k*c);g.lineTo(m+N*c,m+k*c);g.stroke();}
+      // 通り道（点線）
+      g.setLineDash([c*.12,c*.12]);g.lineWidth=c*.08;g.strokeStyle=css('--rule')||'#ccc';g.lineCap='round';g.beginPath();q.path.forEach((pt,k)=>{const [x,y]=C(pt);k?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();g.setLineDash([]);
+      // 置いたレール（ゴール側から）。マスの入口の辺のまん中から出口の辺のまん中へ
+      const seg=k=>{const a=q.path[k-1],b=q.path[k],n2=q.path[k+1],[bx,by]=C(b),ein=[(C(a)[0]+bx)/2,(C(a)[1]+by)/2],eout=[(C(n2)[0]+bx)/2,(C(n2)[1]+by)/2];
+        g.beginPath();g.moveTo(...ein);g.quadraticCurveTo(bx,by,...eout);g.stroke();};
+      g.lineWidth=c*.13;g.strokeStyle=ink;for(let s=0;s<placed;s++){const k=nT-s;seg(k);}
+      g.lineWidth=c*.04;g.strokeStyle=css('--box')||'#fff';for(let s=0;s<placed;s++){const k=nT-s;seg(k);}
+      // 次に置くマス
+      if(!showSol&&placed<nT){const [x,y]=q.path[nT-placed];g.strokeStyle=red;g.lineWidth=3;g.strokeRect(m+x*c+3,m+y*c+3,c-6,c-6);}
+      // スタート（向きの矢印）とゴール
+      const [sx,sy]=C(q.path[0]),[gx,gy]=C(q.path[q.path.length-1]),d0=[q.path[1][0]-q.path[0][0],q.path[1][1]-q.path[0][1]];
+      // スタートとゴールから、となりのマスの辺まで線をのばす
+      g.strokeStyle=ink;g.lineWidth=c*.13;g.lineCap='round';const lastIn=q.path[q.path.length-2];g.beginPath();g.moveTo(gx,gy);g.lineTo((gx+C(lastIn)[0])/2,(gy+C(lastIn)[1])/2);g.moveTo(sx,sy);g.lineTo((sx+C(q.path[1])[0])/2,(sy+C(q.path[1])[1])/2);g.stroke();
+      g.fillStyle=ink;g.beginPath();g.arc(sx,sy,c*.3,0,Math.PI*2);g.fill();g.fillStyle=css('--box')||'#fff';g.font=`700 ${c*.28}px "BIZ UDPGothic",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('S',sx,sy);
+      g.strokeStyle=ink;g.lineWidth=c*.07;g.beginPath();const ax=sx+d0[0]*c*.48,ay=sy+d0[1]*c*.48;g.moveTo(sx+d0[0]*c*.3,sy+d0[1]*c*.3);g.lineTo(ax,ay);g.stroke();
+      g.fillStyle=red;g.beginPath();g.arc(gx,gy,c*.3,0,Math.PI*2);g.fill();g.fillStyle='#fff';g.fillText('G',gx,gy);
+}}
+};
+
+for(const k in PZ){MATH[k]=PZ[k];}
+Object.assign(MODES,{maze:{nm:'迷路',d:'入口から出られる出口を、ア・イ・ウから選ぶ',sub:'puzzle',ans:'pick'},
+  tsumi:{nm:'つみき',d:'積み上がっていくつみきが、全部でいくつかを数える',sub:'puzzle',ans:'num'},
+  sudo:{nm:'ミニ数独',d:'★のマスに入る数だけを答える',sub:'puzzle',ans:'num'},
+  slide:{nm:'スライド',d:'空いたところのとなりを押して、1から順にそろえる',sub:'puzzle',ans:'tap'},
+  rail:{nm:'逆順レール',d:'ゴールのとなりから順に、スタートから見た向きでレールを置く',sub:'puzzle',ans:'pick'}});
 // ----- 算数の絵 -----
 function rrect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
 const PIPS={1:[[.5,.5]],2:[[.27,.27],[.73,.73]],3:[[.27,.27],[.5,.5],[.73,.73]],4:[[.27,.27],[.73,.27],[.27,.73],[.73,.73]],5:[[.27,.27],[.73,.27],[.5,.5],[.27,.73],[.73,.73]],6:[[.27,.25],[.73,.25],[.27,.5],[.73,.5],[.27,.75],[.73,.75]]};
@@ -303,6 +447,7 @@ function face(g,v,ty,x,y,s,ink,red){g.save();g.translate(x,y);rrect(g,-s/2,-s/2,
   else{g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';g.font=`${ty==='r'?'700 ':''}${s*.56}px ${ty==='k'?'"Hiragino Mincho ProN","Yu Mincho",serif':'"Times New Roman",serif'}`;g.fillText(ty==='k'?KDI[v]:ROM[v],0,s*.03);}
   g.restore();}
 function drawMath(g,q,p,S,ink){const red=css('--red')||'#d2232d',T=MATH[q.m].T(q),t=p*T,showSol=G&&G.fx&&G.fx.q===q;
+  if(MATH[q.m].draw){g.save();MATH[q.m].draw(g,q,p,S,ink,red,showSol,G&&(G.q===q||(G.fx&&G.fx.q===q))?G.ps:null);g.restore();return;}
   if(q.m==='dice'){const n=q.vals.length,cols=n<=3?n:Math.ceil(n/2),rows=Math.ceil(n/cols),s=Math.min(S*.27,S*.8/cols);
     for(let i=0;i<n;i++){const r=Math.floor(i/cols),cInRow=r===rows-1?n-cols*(rows-1):cols,c=i-r*cols;
       const x=S/2+(c-(cInRow-1)/2)*s*1.3,y=S/2+(r-(rows-1)/2)*s*1.35,st=.5+i*.55;
@@ -348,7 +493,7 @@ const mainQ=i=>G.set?(G.used.add(G.set.main[i].k),fresh(G.set.main[i])):newQ(G.m
 function modeList(sub){const ks=modesOf(sub||SUBJ),ms=[];while(ms.length<NQ)ms.push(...shuffle(ks.slice()));ms.length=NQ;return ms;}
 function startRace(set){NQ=set?set.n||10:SOLON;const used=new Set(),ms=set?set.main.map(q=>q.m):modeList(SUBJ);
   if(set)for(const k in set.kj)if(!KJ[k])KJ[k]=set.kj[k];
-  G={used,ms,i:0,q:null,start:0,log:[],skipped:[],nmiss:0,keep:set?!!set.keep:KEEP,lock:0,lastMiss:null,phase:'count',free:0,fx:null,set:set||null,sub:set?set.subj||'kanji':SUBJ,spi:{mosaic:0,rand:0,zoom:0,jig:0,dice:0,m10:0,ord:0,kan:0}};
+  G={used,ms,i:0,q:null,start:0,log:[],skipped:[],nmiss:0,keep:set?!!set.keep:KEEP,lock:0,lastMiss:null,phase:'count',free:0,fx:null,set:set||null,sub:set?set.subj||'kanji':SUBJ,spi:{mosaic:0,rand:0,zoom:0,jig:0,dice:0,m10:0,ord:0,kan:0,maze:0,tsumi:0,sudo:0,slide:0,rail:0}};
   $('#homeb').hidden=false;$('#homeb').textContent=set?'レースをやめる':'やめる';setTitle(G.sub);viewPlay();countdown(()=>{G.phase='play';G.start=performance.now();G.q=mainQ(0);G.qs=G.start;updHud();loop();focusIn();});}
 function countdown(done){const el=document.createElement('div');el.className='count';document.body.appendChild(el);let n=3;const tick=()=>{if(!G){el.remove();return;}if(n===0){el.remove();done();return;}el.textContent=n;n--;setTimeout(tick,650);};tick();}
 
@@ -395,20 +540,20 @@ function stamp(c,kind,t){if(kind==='skip')return;const g=c.getContext('2d'),S=c.
 let FT=0;function flash(kind,txt){const f=$('#flash');if(!f)return;f.className='flash '+kind+' on';f.textContent=txt;clearTimeout(FT);FT=setTimeout(()=>f.classList.remove('on'),kind==='ok'?420:700);}
 
 // ===== 画面 =====
-const bkey=()=>(SUBJ==='math'?'m'+MLV:LV)+(KEEP?'k':'')+(SOLON!==10?'-'+SOLON:'');
+const bkey=()=>(SUBJ==='math'?'m'+MLV:SUBJ==='puzzle'?'p'+MLV:LV)+(KEEP?'k':'')+(SOLON!==10?'-'+SOLON:'');
 const numHTML=(n,can)=>`<div class="sub">問題数</div><div class="lv nq" role="group" aria-label="問題数">${NS.map(x=>`<button data-act="num" data-n="${x}" aria-pressed="${n===x}" ${can?'':'disabled'}>${x}問</button>`).join('')}</div>`;
 const keepHTML=(on,can)=>`<div class="sub">まちがえたとき</div><div class="lv kp" role="group" aria-label="まちがえたとき"><button data-act="keep" data-v="0" aria-pressed="${!on}" ${can?'':'disabled'}>問題が変わる<small>ふつう</small></button><button data-act="keep" data-v="1" aria-pressed="${on}" ${can?'':'disabled'}>同じ問題のまま<small>お手つきあり</small></button></div>`;
-const subjHTML=(sub,can,act)=>`<div class="lv kp" role="group" aria-label="教科">${Object.keys(SUBS).map(k=>`<button data-act="${act}" data-s="${k}" aria-pressed="${sub===k}" ${can?'':'disabled'}>${SUBS[k].full}</button>`).join('')}</div>`;
-const mlvHTML=(lv,can,act)=>`<div class="sub">難しさ</div><div class="lv" role="group" aria-label="難しさ">${MLEVELS.map(l=>`<button data-act="${act}" data-lv="${l.id}" aria-pressed="${lv===l.id}" ${can?'':'disabled'}>${l.nm}<small>${l.d}</small></button>`).join('')}</div>`;
+const subjHTML=(sub,can,act)=>`<div class="lv kp s3" role="group" aria-label="教科">${Object.keys(SUBS).map(k=>`<button data-act="${act}" data-s="${k}" aria-pressed="${sub===k}" ${can?'':'disabled'}>${SUBS[k].full}</button>`).join('')}</div>`;
+const mlvHTML=(lv,can,act,sub)=>`<div class="sub">難しさ</div><div class="lv" role="group" aria-label="難しさ">${lvOf(sub||SUBJ).map(l=>`<button data-act="${act}" data-lv="${l.id}" aria-pressed="${lv===l.id}" ${can?'':'disabled'}>${l.nm}<small>${l.d}</small></button>`).join('')}</div>`;
 function setTitle(sub){const h=$('header h1');if(h)h.innerHTML=`${SUBS[sub].nm}<span class="pa">小テスト</span>`;}
 const fmt=ms=>(ms/1000).toFixed(1);
 function viewHome(){if(NET.role){route();return;}G=null;cancelAnimationFrame(RAF);$('#homeb').hidden=true;setTitle(SUBJ);const best=store.get('aw-best')||{};
   $('#app').innerHTML=`
   <section class="card">
-    <h2>${SUBJ==='math'?'あらわれる問題を、早く解く':'あらわれる漢字の、読みを当てる'}</h2>
+    <h2>${SUBJ==='kanji'?'あらわれる漢字の、読みを当てる':SUBJ==='math'?'あらわれる問題を、早く解く':'小さなパズルを、早く解く'}</h2>
     <p class="sub" style="margin:0 0 10px">決まった数の問題を、早く走り切った人の勝ち。1問ずつ止まらず、当てたらすぐ次へ進みます。</p>
     ${subjHTML(SUBJ,true,'subj')}
-    ${SUBJ==='math'?mlvHTML(MLV,true,'mlv'):`<div class="sub">漢字の範囲（習う学年。「常用ぜんぶ」は常用漢字2136字）</div>
+    ${SUBJ!=='kanji'?mlvHTML(MLV,true,'mlv'):`<div class="sub">漢字の範囲（習う学年。「常用ぜんぶ」は常用漢字2136字）</div>
     <div class="lv" role="group" aria-label="漢字の範囲">${LEVELS.map(l=>`<button data-act="lv" data-lv="${l.id}" aria-pressed="${LV===l.id}">${l.nm}<small>${(l.n&&!CHU)?l.n:POOL[l.id].length}字</small></button>`).join('')}</div>`}
     ${numHTML(SOLON,true)}${keepHTML(KEEP,true)}
     <button class="btn primary wide" data-act="start" style="min-height:52px;font-size:17px">よーいドン</button>
@@ -431,7 +576,7 @@ function viewHome(){if(NET.role){route();return;}G=null;cancelAnimationFrame(RAF
     <h2>あそびかた</h2>
     <ol class="rules">
       <li>問題が少しずつあらわれます。漢字は<b>読みをひらがなで</b>入れてください。音読みでも訓読みでも、どれか1つ合っていれば正解です（送りがなはあってもなくても大丈夫）。</li>
-      <li>算数は<b>答えを数字で</b>入れます。「10を作る」は下のボタンで式を組み、「小さい順」は数を押していきます。</li>
+      <li>算数とパズルは<b>答えを数字で</b>入れるか、下のボタンやマスを押して答えます。</li>
       <li>合っていれば、打ち終わった瞬間に次の問題へ進みます。</li>
       <li>まちがえると<b>お手つき</b>。同じあらわれ方のまま、別の問題に変わります（少しのあいだ答えられません）。</li>
       <li>「お手つきあり」にすると、まちがえても問題は変わりません。×のあと少し待てば、同じ問題にもう一度答えられます。</li>
@@ -461,13 +606,17 @@ function updHud(){if(!G)return;updRiv();const d=$('#dots');if(d)d.innerHTML=Arra
   const t=$('#qline'),tq=G.fx?G.fx.q:G.q;if(t&&tq)t.innerHTML=`<b>(${G.fx&&G.fx.kind==='ok'?G.i:G.i+1})</b>${QL[tq.m]||'読みを書きなさい。'}<span class="sub">〔${MODES[tq.m].nm}〕</span>`;
   const m=$('#miss'),fq=G.fx&&G.fx.q,lm=G.lastMiss;if(m&&G.fx&&G.fx.kind==='ok'){m.innerHTML=MATH[fq.m]?`<b>${esc(MATH[fq.m].sol(fq))}</b>`:`<b>${esc(fq.k)}</b>　${esc(G.fx.a)}`;}
   else if(m)m.innerHTML=lm&&!lm.k?(lm.a?`「${esc(lm.a)}」ではありません`:'ちがいます'):lm&&lm.q&&MATH[lm.q.m]?`さっきの答えは <b>${esc(MATH[lm.q.m].sol(lm.q))}</b>`:lm?`さっきの漢字は <b>${esc(lm.k)}</b>（${esc(KJ[lm.k].y.slice(0,4).join('・'))}）`:'';}
-const QL={dice:'目の合計を書きなさい。',m10:'4つの数を1回ずつ使って、10を作りなさい。',ord:'小さい順に押しなさい。',kan:'計算して、答えを数字で書きなさい。'};
+const QL={maze:'入口（→）から出られる出口を選びなさい。',tsumi:'つみきは全部でいくつ？',sudo:'★のマスに入る数を書きなさい。',slide:'1から順に並ぶように動かしなさい。',rail:'赤い枠のマスに置くレールを、スタートから見た向きで選びなさい。',dice:'目の合計を書きなさい。',m10:'4つの数を1回ずつ使って、10を作りなさい。',ord:'小さい順に押しなさい。',kan:'計算して、答えを数字で書きなさい。'};
 function setInput(){const q=G.q,A=MODES[q.m].ans,af=$('#af'),inp=$('#ans'),ex=$('#exbox'),tn=$('#tapnote'),sk=$('#skipb');if(!af)return;
-  af.hidden=!(A==='kana'||A==='num');ex.hidden=A!=='expr';tn.hidden=A!=='tap';if(sk)sk.textContent=A==='kana'?'別の漢字にする':'別の問題にする';
+  G.ps=MATH[q.m]&&MATH[q.m].init?MATH[q.m].init(q):{};const bw=document.querySelector('.boxw');if(bw)bw.classList.toggle('nx',!!MATH[q.m]);
+  af.hidden=!(A==='kana'||A==='num');ex.hidden=!(A==='expr'||A==='pick');tn.hidden=A!=='tap';tn.textContent=q.m==='slide'?'数字のタイルを押すと、空いたところへ動きます':'マスの中の数を、小さいものから押してください';if(sk)sk.textContent=A==='kana'?'別の漢字にする':'別の問題にする';
   if(A==='kana'||A==='num'){const im=A==='num'?'numeric':'text';if(inp.getAttribute('inputmode')!==im){inp.setAttribute('inputmode',im);inp.placeholder=A==='num'?'答え':'よみ';inp.setAttribute('aria-label',A==='num'?'答え（数字）':'読み（ひらがな）');if(document.activeElement===inp){inp.blur();setTimeout(()=>inp.focus(),0);}}}
   else if(document.activeElement===inp)inp.blur();
   if(A==='expr'){G.ex={ts:[],used:[]};ex.innerHTML=`<div class="exd">${q.d.map((v,i)=>`<button type="button" data-act="ex" data-v="d${i}">${v}</button>`).join('')}</div><div class="exo">${['+','-','*','/','(',')'].map(o=>`<button type="button" data-act="ex" data-v="${o}" aria-label="${OPC[o]||o}">${OPC[o]||(o==='('?'（':'）')}</button>`).join('')}<button type="button" data-act="ex" data-v="bs" aria-label="ひとつ消す">⌫</button></div><button class="btn primary wide" type="button" data-act="exok">答える</button>`;updEx();}
+  if(A==='pick'){ex.innerHTML=`<div class="exd pk">${MATH[q.m].picks(q).map(([v,l])=>`<button type="button" data-act="pick" data-v="${v}">${l}</button>`).join('')}</div>`;}
   if(A==='tap'){G.tap=[];G.tapq=q;}}
+function pickPress(v){if(!G||G.phase!=='play'||G.fx||performance.now()<G.lock)return;const q=G.q,M=MATH[q.m];if(!M||!M.pick)return;const r=M.pick(q,v,G.ps);
+  if(r==='ok')correct(q.m==='maze'?'アイウ'[+v]:'○');else if(r==='ng')wrong(q.m==='maze'?'アイウ'[+v]:({L:'左',S:'まっすぐ',R:'右'})[v]||v);}
 function focusIn(){const inp=$('#ans'),af=$('#af');if(inp&&af&&!af.hidden)inp.focus();}
 function updEx(){if(!G||!G.ex)return;document.querySelectorAll('#exbox [data-v^=d]').forEach(b=>{b.disabled=G.ex.used.includes(+b.dataset.v.slice(1));});}
 function exPress(v){if(!G||G.phase!=='play'||!G.ex||performance.now()<G.lock||G.fx)return;const ts=G.ex.ts,last=ts[ts.length-1];
@@ -477,7 +626,7 @@ function exPress(v){if(!G||G.phase!=='play'||!G.ex||performance.now()<G.lock||G.
   else{if(!last||(last.t==='o'&&last.v!==')'&&v!==')'))return;ts.push({t:'o',v});}
   updEx();if(G.ex.used.length===4){const r=evalT(ts);if(r&&r.n===10&&r.d===1)correct(exText(ts));}}
 function exSubmit(){if(!G||!G.ex||G.fx||performance.now()<G.lock)return;const r=evalT(G.ex.ts);if(G.ex.used.length===4&&r&&r.n===10&&r.d===1)correct(exText(G.ex.ts));else if(G.ex.ts.length)wrong(exText(G.ex.ts));}
-function tapAt(x,y){if(!G||G.phase!=='play'||G.fx||performance.now()<G.lock)return;const q=G.q;if(q.m!=='ord')return;if(G.tapq!==q){G.tap=[];G.tapq=q;}
+function tapAt(x,y){if(!G||G.phase!=='play'||G.fx||performance.now()<G.lock)return;const q=G.q;if(MATH[q.m]&&MATH[q.m].tap){if(MATH[q.m].tap(q,x,y,G.ps)==='ok')correct('○');return;}if(q.m!=='ord')return;if(G.tapq!==q){G.tap=[];G.tapq=q;}
   const shown=Math.min(q.vals.length,Math.floor((performance.now()-q.t0)/1000/.22)+1);let hit=-1;for(let i=0;i<shown;i++){const c=q.vals[i],h=c.f?.17*1.25:.17;if(Math.abs(q.pos[i].x-x)<.125&&Math.abs(q.pos[i].y-y)<h/2)hit=i;}
   if(hit<0||G.tap.includes(hit))return;if(hit===q.order[G.tap.length]){G.tap.push(hit);if(G.tap.length===q.vals.length)correct('○');}else wrong(valText(q.vals[hit]));}
 function loop(){if(!G||G.phase!=='play')return;const now=performance.now(),q=G.q;const c=$('#kc');let clk=now-G.start-G.free;
@@ -488,15 +637,15 @@ function loop(){if(!G||G.phase!=='play')return;const now=performance.now(),q=G.q
     if(e>=FF+ST+HOLD){G.fx=null;f.done();if(!G||G.phase!=='play')return;}}
   else if(c&&q){const p=Math.min(1,(now-q.t0)/1000/durOf(q));render(c,q,p);}
   const ck=$('#clock');if(ck)ck.textContent=fmt(clk);RAF=requestAnimationFrame(loop);}
-function viewResult(){const race=!!G.set,math=G.sub==='math',lvId=race?G.set.lv:math?MLV:LV,best=store.get('aw-best')||{},bk=(math?'m':'')+lvId+(G.keep?'k':'')+(NQ!==10?'-'+NQ:''),rec=!race&&(!best[bk]||G.total<best[bk]);if(rec){best[bk]=Math.round(G.total);store.set('aw-best',best);}
-  $('#homeb').hidden=true;const lv=(math?MLEVELS:LEVELS).find(l=>l.id===lvId);
+function viewResult(){const race=!!G.set,math=G.sub!=='kanji',lvId=race?G.set.lv:math?MLV:LV,best=store.get('aw-best')||{},bk=(G.sub==='math'?'m':G.sub==='puzzle'?'p':'')+lvId+(G.keep?'k':'')+(NQ!==10?'-'+NQ:''),rec=!race&&(!best[bk]||G.total<best[bk]);if(rec){best[bk]=Math.round(G.total);store.set('aw-best',best);}
+  $('#homeb').hidden=true;const lv=(math?lvOf(G.sub):LEVELS).find(l=>l.id===lvId);
   setTimeout(drawCharts,0);
   $('#app').innerHTML=`${race?`<section class="card" id="standing">${standHTML()}</section>`:''}<section class="card">
-    <div class="sub">${math?'算数・'+lv.nm:lv.nm+'の漢字'}・${NQ}問${G.keep?'・お手つきあり':''}</div>
+    <div class="sub">${math?SUBS[G.sub].nm+'・'+lv.nm:lv.nm+'の漢字'}・${NQ}問${G.keep?'・お手つきあり':''}</div>
     <div class="total">${fmt(G.total)}<span>秒</span></div>
     <div>${race?'':rec?'<span class="newrec">いちばん速い記録です</span>':`いちばん速い記録は ${fmt(best[bk])} 秒`}${G.nmiss?`　お手つき・とばし ${G.nmiss} 回`:''}</div>
-    <ul class="rl">${G.log.map(r=>MATH[r.m]?`<li><span class="k mk">${esc(MATH[r.m].lab(r.q))}</span><span class="y"><b>${esc(r.m==='ord'?'○':r.m==='m10'?'10':r.q.ans)}</b>　${esc(r.m==='ord'?MATH.ord.sol(r.q):r.m==='m10'?r.a.replace(/ /g,''):MATH[r.m].txt(r.q))}<br>${MODES[r.m].nm}</span><span class="t">${fmt(r.t)}<small>秒</small></span></li>`:`<li><span class="k">${esc(r.k)}</span><span class="y"><b>${esc(r.a)}</b>　${esc(KJ[r.k].y.filter(y=>y!==r.a).slice(0,4).join('・'))}<br>${MODES[r.m].nm}</span><span class="t">${fmt(r.t)}<small>秒</small></span></li>`).join('')}</ul>
-    ${G.skipped.length?`<div class="skipped">${G.sub==='math'?'変わった問題':'変わった漢字'}：${G.skipped.map(q=>MATH[q.m]?`<span>${esc(MATH[q.m].sol(q))}</span>`:`<span>${esc(q.k)}（${esc(KJ[q.k].y.slice(0,3).join('・'))}）</span>`).join('')}</div>`:''}
+    <ul class="rl">${G.log.map(r=>MATH[r.m]?`<li><span class="k mk">${esc(MATH[r.m].lab(r.q))}</span><span class="y"><b>${esc(r.m==='ord'?'○':r.m==='m10'?'10':MODES[r.m].ans==='num'?r.q.ans:r.a)}</b>　${esc(r.m==='ord'?MATH.ord.sol(r.q):r.m==='m10'?r.a.replace(/ /g,''):MATH[r.m].txt(r.q))}<br>${MODES[r.m].nm}</span><span class="t">${fmt(r.t)}<small>秒</small></span></li>`:`<li><span class="k">${esc(r.k)}</span><span class="y"><b>${esc(r.a)}</b>　${esc(KJ[r.k].y.filter(y=>y!==r.a).slice(0,4).join('・'))}<br>${MODES[r.m].nm}</span><span class="t">${fmt(r.t)}<small>秒</small></span></li>`).join('')}</ul>
+    ${G.skipped.length?`<div class="skipped">${G.sub!=='kanji'?'変わった問題':'変わった漢字'}：${G.skipped.map(q=>MATH[q.m]?`<span>${esc(MATH[q.m].sol(q))}</span>`:`<span>${esc(q.k)}（${esc(KJ[q.k].y.slice(0,3).join('・'))}）</span>`).join('')}</div>`:''}
     ${race?'':`<div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><button class="btn primary" data-act="start">もう一回</button><button class="btn" data-act="home">はじめの画面へ</button></div>`}
   </section>`;}
 
@@ -511,8 +660,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='keep'){const v=b.dataset.v==='1';if(NET.role)send({t:'keep',v});else{KEEP=v;store.set('aw-keep',KEEP);viewHome();}}
   else if(a==='kick'){send({t:'kick',pid:b.dataset.pid});}
   else if(a==='ex'){exPress(b.dataset.v);}
+  else if(a==='pick'){pickPress(b.dataset.v);}
   else if(a==='exok'){exSubmit();}
-  else if(a==='subj'){SUBJ=b.dataset.s==='math'?'math':'kanji';store.set('aw-subj',SUBJ);viewHome();}
+  else if(a==='subj'){SUBJ=['math','puzzle'].includes(b.dataset.s)?b.dataset.s:'kanji';store.set('aw-subj',SUBJ);viewHome();}
   else if(a==='mlv'){MLV=b.dataset.lv;store.set('aw-mlv',MLV);viewHome();}
   else if(a==='rsubj'){send({t:'subj',s:b.dataset.s});}
   else if(a==='rmlv'){send({t:'mlv',lv:b.dataset.lv});}
@@ -550,7 +700,7 @@ function addPlayer(tok,name){const id='p'+H.nid++;H.players.push({id,tok,name:na
 const pub=()=>({phase:H.phase,lv:H.lv,subj:H.subj,mlv:H.mlv,keep:H.keep,n:H.n,gid:H.gid,code:NET.code,hostId:H.hostId,players:H.players.map(p=>({id:p.id,name:p.name,online:p.online,i:p.i,miss:p.miss,done:p.done,time:p.time,run:p.run,c:p.c,laps:p.laps,quit:p.quit}))});
 function push(){if(!H)return;const v=pub();NET.conns.forEach(c=>sendTo(c,{t:'view',v,you:c._pid||null}));setView(v,H.hostId);}
 function sendTo(c,m){if(c&&c.open){try{c.send(m);}catch(e){}}}
-async function buildSet(lv){if(H.subj==='math'){const ml=H.mlv,ms=modeList('math'),main=ms.map(m=>makeMath(m,ml)),spare={};for(const m of modesOf('math'))spare[m]=Array.from({length:12},()=>makeMath(m,ml));return {subj:'math',lv:ml,main,spare,kj:{}};}
+async function buildSet(lv){if(H.subj!=='kanji'){const ml=H.mlv,ms=modeList(H.subj),main=ms.map(m=>makeMath(m,ml)),spare={};for(const m of modesOf(H.subj))spare[m]=Array.from({length:12},()=>makeMath(m,ml));return {subj:H.subj,lv:ml,main,spare,kj:{}};}
   if(needChu(lv))await loadChu();const pool=shuffle(POOL[lv].slice()),ms=modeList('kanji'),used=new Set(),take=()=>{const k=pool.find(k=>!used.has(k));used.add(k);return k;};
   const main=ms.map(m=>makeQ(take(),m)),spare={};for(const m of MKEYS)spare[m]=Array.from({length:12},()=>makeQ(take(),m)).filter(q=>q.k);
   const kj={};for(const k of used)if(k)kj[k]=KJ[k];return {subj:'kanji',lv,main,spare,kj};}
@@ -558,7 +708,7 @@ const lapsOf=m=>Array.isArray(m.laps)?m.laps.slice(0,NQ).map(x=>Math.max(0,+x||0
 function allDone(){return H.players.filter(p=>p.run&&p.online&&!p.quit).every(p=>p.done);}
 async function act(pid,m){if(!H||!m)return;const isHost=pid===H.hostId,P=H.players.find(p=>p.id===pid);
   switch(m.t){
-    case 'subj':if(isHost&&H.phase!=='race'){H.subj=m.s==='math'?'math':'kanji';SUBJ=H.subj;store.set('aw-subj',SUBJ);}break;
+    case 'subj':if(isHost&&H.phase!=='race'){H.subj=['math','puzzle'].includes(m.s)?m.s:'kanji';SUBJ=H.subj;store.set('aw-subj',SUBJ);}break;
     case 'mlv':if(isHost&&H.phase!=='race'&&MLEVELS.some(l=>l.id===m.lv)){H.mlv=m.lv;MLV=m.lv;store.set('aw-mlv',MLV);}break;
     case 'lv':if(isHost&&H.phase!=='race'&&LEVELS.some(l=>l.id===m.lv)){H.lv=m.lv;LV=m.lv;store.set('aw-lv',LV);}break;
     case 'start':{if(!isHost||H.phase==='race'||H.busy)return;H.busy=true;push();NQ=H.n;let set;try{set=await buildSet(H.lv);}catch(e){H.busy=false;NET.status='中学の漢字を読みこめませんでした';push();return;}
@@ -632,7 +782,7 @@ function viewLobby(){const host=NET.role==='host',lv=V.lv;$('#homeb').hidden=tru
     <div class="sub">あなたの色</div>
     <div class="cols" role="group" aria-label="あなたの色">${PCOL.map(([c,n],i)=>{const who=V.players.find(p=>p.c===i),mine=who&&who.id===MYID;return `<button data-act="col" data-c="${i}" style="--cc:${c}" aria-pressed="${!!mine}" aria-label="${n}${who&&!mine?'（'+esc(who.name)+'）':''}" ${who&&!mine?'disabled':''}></button>`;}).join('')}</div>
     <div class="sub">教科${host?'':'（部屋主が決めます）'}</div>${subjHTML(V.subj||'kanji',host,'rsubj')}
-    ${V.subj==='math'?mlvHTML(V.mlv||'e',host,'rmlv'):`<div class="sub">漢字の範囲</div>
+    ${V.subj&&V.subj!=='kanji'?mlvHTML(V.mlv||'e',host,'rmlv',V.subj):`<div class="sub">漢字の範囲</div>
     <div class="lv" role="group" aria-label="漢字の範囲">${LEVELS.map(l=>`<button data-act="rlv" data-lv="${l.id}" aria-pressed="${lv===l.id}" ${host?'':'disabled'}>${l.nm}<small>${l.n||POOL[l.id].length}字</small></button>`).join('')}</div>`}
     ${numHTML(V.n||10,host)}${keepHTML(!!V.keep,host)}
     ${host?`<button class="btn primary wide" data-act="rstart" style="min-height:52px;font-size:17px" ${H&&H.busy?'disabled':''}>${H&&H.busy?'問題を用意しています…':'みんなで よーいドン'}</button>`:'<p class="sub" style="text-align:center">部屋主が始めるのを待っています</p>'}
@@ -673,7 +823,12 @@ function viewWatch(){$('#homeb').hidden=true;setTimeout(drawCharts,0);$('#app').
 function updRiv(){const el=$('#riv');if(!el)return;if(!G||!G.set||!V){el.innerHTML='';return;}
   el.innerHTML=ranked().map(p=>`<div class="rv ${p.id===MYID?'me':''}"><b style="color:${colOf(p)}">${esc(p.name)}</b><span class="bar"><i style="width:${(p.id===MYID?G.i:p.i)/NQ*100}%;background:${colOf(p)}"></i></span><span>${p.id===MYID?(G.i>=NQ?'ゴール':`${G.i}/${NQ}`):fmtP(p)}</span></div>`).join('');}
 
-window.__ans=()=>{if(!G||!G.q)return null;const q=G.q;if(MATH[q.m])return q.m==='m10'?'#m10:'+q.sol:q.m==='ord'?'#ord:'+JSON.stringify(q.order.map(i=>q.pos[i])):String(q.ans);return KJ[q.k].y[0];};
+window.__ans=()=>{if(!G||!G.q)return null;const q=G.q;
+  if(q.m==='maze')return '#pick:'+q.ans;if(q.m==='rail')return '#pick:'+q.turns.slice().reverse().join(',');
+  if(q.m==='slide'){const W=q.W,H=q.H,goal=[...Array(W*H).keys()].map(i=>(i+1)%(W*H)).join(),start=G.ps.b.slice(),pr=new Map([[start.join(),null]]),qu=[start];
+    while(qu.length){const b=qu.shift(),k=b.join();if(k===goal){const r=[];let c=k;while(pr.get(c)){r.push(pr.get(c).t);c=pr.get(c).p;}return '#slide:'+JSON.stringify(r.reverse());}const z=b.indexOf(0);
+      for(const [dx,dy] of DIRS){const x=z%W+dx,y=Math.floor(z/W)+dy;if(x<0||y<0||x>=W||y>=H)continue;const n=y*W+x,nb=b.slice();nb[z]=b[n];nb[n]=0;const nk=nb.join();if(!pr.has(nk)){pr.set(nk,{p:k,t:{x:.12+(x+.5)*(.76/W),y:.5-(.76/W)*H/2+(y+.5)*(.76/W)}});qu.push(nb);}}}}
+  if(MATH[q.m])return q.m==='m10'?'#m10:'+q.sol:q.m==='ord'?'#ord:'+JSON.stringify(q.order.map(i=>q.pos[i])):String(q.ans);return KJ[q.k].y[0];};
 fetch('kanji.json').then(r=>r.json()).then(d=>{KJ=d;setPools();if(!POOL[LV])LV='12';const rc=new URLSearchParams(location.search).get('room');if(rc){joinRoom(rc);return;}viewHome();if(needChu(LV))loadChu().then(()=>{if(!G)viewHome();}).catch(()=>{});})
   .catch(()=>{$('#app').innerHTML='<section class="card"><h2>漢字のデータを読みこめませんでした</h2><p class="sub">通信の調子を確かめて、ページを読みこみ直してください。</p><button class="btn primary" onclick="location.reload()">読みこみ直す</button></section>';});
 }
