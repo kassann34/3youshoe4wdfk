@@ -166,14 +166,14 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 .exd button,.exo button{min-height:48px;border:1.5px solid var(--ink);background:var(--paper);border-radius:6px;font-weight:700;font-size:20px;cursor:pointer;padding:0}
 .exd button{font-size:24px}.exd.pk{grid-template-columns:repeat(3,minmax(0,1fr))}.exd.pk.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.exd.pk.c4 button{font-size:24px}.exd.pk button{font-size:18px;min-height:52px}.exd button:disabled{opacity:.25;cursor:default}
 .exo button{font-size:18px;background:var(--p-soft)}
-#kc{touch-action:manipulation}
+#kc{touch-action:manipulation}.boxw.sl #kc{touch-action:none}
 @media (prefers-reduced-motion:reduce){.rv .bar i{transition:none}.ansrow input.shake{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v17 試作</small></div>
+    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v18 試作</small></div>
     <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
   </header>
   <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
@@ -181,7 +181,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
-const VER=17;
+const VER=18;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -644,8 +644,8 @@ function updHud(){if(!G)return;updRiv();const d=$('#dots');if(d)d.innerHTML=Arra
   else if(m)m.innerHTML=lm&&!lm.k?(lm.a?`「${esc(lm.a)}」ではありません`:'ちがいます'):lm&&lm.q&&MATH[lm.q.m]?`さっきの答えは <b>${esc(MATH[lm.q.m].sol(lm.q))}</b>`:lm?`さっきの漢字は <b>${esc(lm.k)}</b>（${esc(KJ[lm.k].y.slice(0,4).join('・'))}）`:'';}
 const QL={comp:'上の列の相手を、左から順に押しなさい。',logic:'表のどの行にも合うように、？に入る回路を選びなさい。',maze:'入口（→）から出られる出口を選びなさい。',tsumi:'つみきは全部でいくつ？',slide:'1から順に並ぶように動かしなさい。',rail:'赤い枠のマスに置くレールを、スタートから見た向きで選びなさい。',dice:'目の合計を書きなさい。',m10:'4つの数を1回ずつ使って、10を作りなさい。',ord:'小さい順に押しなさい。',kan:'計算して、答えを数字で書きなさい。'};
 function setInput(){const q=G.q,A=MODES[q.m].ans,af=$('#af'),inp=$('#ans'),ex=$('#exbox'),tn=$('#tapnote'),sk=$('#skipb');if(!af)return;
-  G.ps=MATH[q.m]&&MATH[q.m].init?MATH[q.m].init(q):{};const bw=document.querySelector('.boxw');if(bw)bw.classList.toggle('nx',!!MATH[q.m]);
-  af.hidden=!(A==='kana'||A==='num');ex.hidden=!(A==='expr'||A==='pick');tn.hidden=A!=='tap';tn.textContent=q.m==='slide'?'数字のタイルを押すと、空いたところへ動きます':'マスの中の数を、小さいものから押してください';if(sk)sk.textContent=A==='kana'?'別の漢字にする':'別の問題にする';
+  G.ps=MATH[q.m]&&MATH[q.m].init?MATH[q.m].init(q):{};const bw=document.querySelector('.boxw');if(bw){bw.classList.toggle('nx',!!MATH[q.m]);bw.classList.toggle('sl',q.m==='slide');}
+  af.hidden=!(A==='kana'||A==='num');ex.hidden=!(A==='expr'||A==='pick');tn.hidden=A!=='tap';tn.textContent=q.m==='slide'?'タイルを押すか、指でなぞると、空いたところへ動きます':'マスの中の数を、小さいものから押してください';if(sk)sk.textContent=A==='kana'?'別の漢字にする':'別の問題にする';
   if(A==='kana'||A==='num'){const im=A==='num'?'numeric':'text';if(inp.getAttribute('inputmode')!==im){inp.setAttribute('inputmode',im);inp.placeholder=A==='num'?'答え':'よみ';inp.setAttribute('aria-label',A==='num'?'答え（数字）':'読み（ひらがな）');if(document.activeElement===inp){inp.blur();setTimeout(()=>inp.focus(),0);}}}
   else if(document.activeElement===inp)inp.blur();
   if(A==='expr'){G.ex={ts:[],used:[]};ex.innerHTML=`<div class="exd">${q.d.map((v,i)=>`<button type="button" data-act="ex" data-v="d${i}">${v}</button>`).join('')}</div><div class="exo">${['+','-','*','/','(',')'].map(o=>`<button type="button" data-act="ex" data-v="${o}" aria-label="${OPC[o]||o}">${OPC[o]||(o==='('?'（':'）')}</button>`).join('')}<button type="button" data-act="ex" data-v="bs" aria-label="ひとつ消す">⌫</button></div><button class="btn primary wide" type="button" data-act="exok">答える</button>`;updEx();}
@@ -711,7 +711,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='leave'){leave();}
   else if(a==='copy'){const u=roomLink();(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{b.textContent='コピーしました';},()=>{b.textContent=u;});}
   else if(a==='skip'){if(G&&G.phase==='play'&&performance.now()>=G.lock&&!G.fx){wrong('',true);focusIn();}}});
-document.addEventListener('pointerdown',e=>{if(e.target.id!=='kc')return;const r=e.target.getBoundingClientRect();tapAt((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);});
+// スライドは、指でなぞったマスに順に動かせる（空いたところのとなりを通るたびに1枚動く）
+let DRAG=null;
+document.addEventListener('pointerdown',e=>{if(e.target.id!=='kc')return;const c=e.target,r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  if(G&&G.q&&G.q.m==='slide'){DRAG={id:e.pointerId,cell:null};try{c.setPointerCapture(e.pointerId);}catch(err){}slideOver(x,y);return;}tapAt(x,y);});
+function slideOver(x,y){const q=G&&G.q;if(!q||q.m!=='slide'||!DRAG)return;const m=.12,cs=(1-m*2)/q.W,oy=.5-cs*q.H/2,cx=Math.floor((x-m)/cs),cy=Math.floor((y-oy)/cs);
+  if(cx<0||cy<0||cx>=q.W||cy>=q.H)return;const key=cx+','+cy;if(DRAG.cell===key)return;DRAG.cell=key;tapAt(x,y);}
+document.addEventListener('pointermove',e=>{if(!DRAG||e.pointerId!==DRAG.id)return;const c=$('#kc');if(!c)return;const r=c.getBoundingClientRect();slideOver((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);});
+const endDrag=e=>{if(DRAG&&e.pointerId===DRAG.id)DRAG=null;};document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 document.addEventListener('keydown',e=>{if(!G||!G.ex||G.phase!=='play'||e.target.matches('input'))return;const k=e.key;const map={'+':'+','-':'-','*':'*','/':'/','(':'(',')':')','Backspace':'bs'};
   if(map[k]){e.preventDefault();exPress(map[k]);}else if(k==='Enter'){e.preventDefault();exSubmit();}else if(/^[1-9]$/.test(k)){const i=G.q.d.findIndex((v,j)=>String(v)===k&&!G.ex.used.includes(j));if(i>=0)exPress('d'+i);}});
 document.addEventListener('submit',e=>{if(e.target.id!=='af')return;e.preventDefault();check($('#ans').value,true);focusIn();});
