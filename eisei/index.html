@@ -210,7 +210,7 @@ body.playing .chat{display:none}
 <body>
 <div class="wrap" id="wrap">
   <header class="top">
-    <div class="logo"><h1 data-act="gotop" title="最初の画面へ"><span class="pa">衛星</span>ぶんどり</h1><small>引力で衛星を奪い合う ・ <span id="ver">v7</span></small></div>
+    <div class="logo"><h1 data-act="gotop" title="最初の画面へ"><span class="pa">衛星</span>ぶんどり</h1><small>引力で衛星を奪い合う ・ <span id="ver">v8</span></small></div>
     <div id="topinfo" class="row"></div>
   </header>
   <main id="app"></main>
@@ -235,12 +235,14 @@ body.playing .chat{display:none}
 /* 衛星ぶんどり：部屋主が衛星とCPUの動きを計算して配る。自分の惑星は各自の画面で動かし、位置だけを部屋主に送る
    （自分の惑星は待ち時間なしで動く）。衛星は、いちばん強く引っぱる惑星のものになる */
 const PREFIX='eisei-room-';
-const VER=7;
-const MAXP=10,MAXPL=12; // 人は10人まで、CPUを入れて惑星は12個まで
+const VER=8;
+const MAXP=24,MAXPL=24; // 人は24人まで、CPUを入れて惑星は24個まで
 // 淡い色（塗り）と、同じ色みの濃い色（ふち・文字）
-const COLORS=['#9cc3f0','#f5ab97','#94d6b2','#f3d47e','#f2b1cd','#c2b3ef','#8fd3d6','#f6c08a','#c3dd93','#cfcac2','#ef9e9e','#a9dbf3'];
-const EDGE=['#4a7fbd','#c96a52','#3f9a6b','#b8962a','#bf6a90','#7d69bf','#3d9599','#c07f3e','#7f9c45','#8a847b','#bd5858','#4b98bd'];
-const CPUN=['ルナ','ガイア','イオ','タイタン','ベガ','ミラ','シリウス','ポラリス','カノープス','リゲル','アルタイル','デネブ'];
+const COLORS=['#9cc3f0','#f5ab97','#94d6b2','#f3d47e','#f2b1cd','#c2b3ef','#8fd3d6','#f6c08a','#c3dd93','#cfcac2','#ef9e9e','#a9dbf3',
+  '#b7a6e0','#f7c9a3','#a6e3c9','#e8e39a','#e9a9a9','#9fb4e8','#d7b8e8','#b9d98a','#f0b7a0','#9ed8e8','#d9c7a8','#c7c7f2'];
+const EDGE=['#4a7fbd','#c96a52','#3f9a6b','#b8962a','#bf6a90','#7d69bf','#3d9599','#c07f3e','#7f9c45','#8a847b','#bd5858','#4b98bd',
+  '#6a55a8','#c27a42','#3c9a78','#9a942a','#b04f4f','#4a62b0','#9461ad','#6d9036','#b3614a','#3b8fa6','#93805c','#5f5fb8'];
+const CPUN=['ルナ','ガイア','イオ','タイタン','ベガ','ミラ','シリウス','ポラリス','カノープス','リゲル','アルタイル','デネブ','スピカ','アンタレス','プロキオン','カペラ','アルデバラン','レグルス','フォーマルハウト','エウロパ','カリスト','トリトン','ケレス','ハレー'];
 // 惑星：衛星が多いほど大きく重い（引力が強い）けれど、遅くなる
 const RAD=k=>18+4.5*Math.sqrt(k);
 const MASS=k=>1+0.3*k;
@@ -401,7 +403,7 @@ function startGame(){
   absorb();H.players=H.players.filter(p=>p.online);if(!H.players.length)return;
   H.inGame=H.players.map(p=>p.id);
   const hum=gameP(),nc=cpuCount(hum.length),n=hum.length+nc;
-  H.W=Math.round(1300+170*Math.max(0,n-3));
+  H.W=Math.round(n<=10?1300+170*Math.max(0,n-3):2490*Math.sqrt(n/10)); // 11人からは、ひとりあたりの広さが同じになるように広げる
   const cn=shuffle(CPUN.slice());
   H.pl=hum.map((p,i)=>({id:p.id,name:p.name,col:i})).concat(Array.from({length:nc},(_,i)=>({id:'cpu'+i,name:cn[i]+'（CPU）',col:hum.length+i,cpu:true})));
   // ガチャぶんどり：各自の惑星（部屋の上限をこえていたらレンタル）。CPU は上限の中でガチャを引く
@@ -574,7 +576,7 @@ setInterval(()=>{if(NET.role!=='host'||!H)return;const now=Date.now();let dt=Mat
     // 部屋主自身の惑星
     if(H.phase==='play'){const i=H.pl.findIndex(p=>p.id===H.hostId);if(i>=0){const p=H.pl[i];const inp=myInput(p);const q=stepPlanet(p,dt,inp.on,inp.x,inp.y,H.W,H.pl);if(q)bump(i,H.pl.indexOf(q));}}
     hostTick(dt);
-    if(now-H.lastSnap>=50){H.lastSnap=now;snapAll();}
+    if(now-H.lastSnap>=(H.pl.length>16?100:H.pl.length>10?70:50)){H.lastSnap=now;snapAll();}
   }},16);
 
 /* ---------- チャット ---------- */
@@ -660,9 +662,10 @@ const roomLink=()=>{try{const u=new URL(location.href);u.search='';u.hash='';u.s
 const SN=[],FX=[]; // FX：ぶつかったところに出す輪 // 届いた位置（受け取った時刻つき）。少し前の時刻を補間して描く
 let REMAIN=0,REMAIN_AT=0;
 const ME={p:null,sync:false}; // 自分の惑星（自分の画面で動かす）
+let SNG=50; // スナップショットが届く間かく（ならし）
 function onSnap(m){
   if(!m||!Array.isArray(m.P)||!Array.isArray(m.S))return;
-  SN.push({t:performance.now(),P:m.P,S:m.S});
+  {const t=performance.now();if(SN.length){const g=t-SN[SN.length-1].t;if(g>0&&g<400)SNG=SNG*.9+g*.1;}SN.push({t,P:m.P,S:m.S});}
   if(Array.isArray(m.E))m.E.forEach(e=>{if(Array.isArray(e))FX.push({x:+e[0],y:+e[1],lost:!!e[2],t:performance.now()});});while(SN.length>8)SN.shift();
   REMAIN=+m.r||0;REMAIN_AT=performance.now();
   // 特技などの知らせ。自分の惑星に効くもの（押される・遅くなる・ダッシュ・ワープ）は、ここで自分の惑星に効かせる
@@ -696,7 +699,7 @@ function myInput(p){
 function interp(){
   if(NET.role==='host'&&H)return {P:H.pl.map(p=>[p.x,p.y,p.vx,p.vy,p.k,p.pts,p.sku||0,fxP(p),p.u==='dice'?(p.df||0):-1]),S:H.sats.flatMap(s=>[s.x,s.y,s.o,s.v])};
   if(!SN.length)return null;
-  const rt=performance.now()-110;let a=SN[0],b=SN[SN.length-1];
+  const rt=performance.now()-Math.max(110,SNG*2.2);let a=SN[0],b=SN[SN.length-1];
   for(let i=0;i<SN.length-1;i++){if(SN[i].t<=rt&&SN[i+1].t>=rt){a=SN[i];b=SN[i+1];break;}}
   if(rt>=b.t)a=b;
   const f=b.t>a.t?Math.min(1,Math.max(0,(rt-a.t)/(b.t-a.t))):1,L=(u,v)=>u+(v-u)*f;
@@ -900,7 +903,9 @@ function hud(st,mi){
   const rows=st.P.map((q,i)=>({i,k:q[5]||0})).sort((a,b)=>b.k-a.k);
   const key=rows.map(r=>r.i+':'+r.k).join()+'|'+mi+'|'+(st.P[mi]?st.P[mi][4]:'');
   if(key!==HUDK){HUDK=key;
-    $('#board').innerHTML=rows.slice(0,8).map(r=>`<div class="${r.i===mi?'me':''}"><span class="sw" style="background:${colOf(r.i)};--e:${edgeOf(r.i)}"></span>${esc(V.pl[r.i].name)}<b>${r.k}</b></div>`).join('');
+    // 9人以上のときは、上位7人＋自分（何位か）＋ほかの人数
+    const many=rows.length>8,mr=rows.findIndex(r=>r.i===mi),show=many?rows.slice(0,7):rows,row=(r,n)=>`<div class="${r.i===mi?'me':''}"><span class="sw" style="background:${colOf(r.i)};--e:${edgeOf(r.i)}"></span>${many&&n>=7?`${n+1}位 `:''}${esc(V.pl[r.i].name)}<b>${r.k}</b></div>`;
+    $('#board').innerHTML=show.map((r,n)=>row(r,n)).join('')+(many&&mr>=7?row(rows[mr],mr):'')+(many?`<div class="sub" style="font-size:11px;opacity:.75">ほか ${rows.length-7-(mr>=7?1:0)} 人</div>`:'');
     $('#mine').textContent=mi>=0?`あなた ${st.P[mi][5]||0}点（衛星${st.P[mi][4]}）`:'観戦中';}
   // 特技のボタン
   {const b=$('#skb'),mp=mi>=0?V.pl[mi]:null,S=mp&&mp.g&&mp.g.sk&&SKILLS[mp.g.sk];if(!S||!S[2]||V.phase!=='play'){if(!b.hidden)b.hidden=true;}
