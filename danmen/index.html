@@ -121,7 +121,7 @@ body.playing .chat-tab{opacity:.85}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1><span class="pa">断面</span>漢字</h1><small>線を引いて、断面から漢字を当てる ・ <span id="ver">試作 v16</span></small></div>
+    <div class="logo"><h1><span class="pa">断面</span>漢字</h1><small>線を引いて、断面から漢字を当てる ・ <span id="ver">試作 v17</span></small></div>
     <div id="topinfo" class="row"></div>
   </header>
   <main id="app"></main>
@@ -141,8 +141,8 @@ body.playing .chat-tab{opacity:.85}
    かんたん・むずかしいは太い・細い帯で切って、字にかかったところを形のまま見せる。とてもむずかしいは線で、かかった区間だけ見せる
    みんなで遊ぶときは、同じ字を各自が切って、早く・少ない本数で当てた人ほど高得点 */
 const PREFIX='danmen-room-';
-const VER=12;
-const MAXP=10;
+const VER=13;
+const MAXP=24;
 // 遊び方は2つ：断面（線で切る）／立体（厚みのある漢字を机に寝かせて、真横から見る。だんだん視点が高くなる）
 const kindOf=()=>NET.role==='host'&&H?H.kind:(V&&V.kind)||'cut';
 const MAXN=()=>kindOf()==='solid'?6:kindOf()==='side'?8:12;   // 線は12本まで・高さは6段まで（ひとりのときは、まちがえた答えも1つと数える）
@@ -210,12 +210,12 @@ function push(){NET.conns.forEach(c=>sendTo(c,{t:'view',v:pubFor(c._pid),you:c._
 function absorb(){NET.conns.forEach(c=>{if(c.open&&!c._pid&&c._want==='play'&&H.players.length<MAXP){const P=H.players.find(p=>p.tok===c._tok);c._pid=P?P.id:addPlayer(c._tok,c._name);if(P)P.online=true;}});}
 function startGame(){
   absorb();H.players=H.players.filter(p=>p.online);if(!H.players.length)return;
-  H.inGame=H.players.map(p=>p.id);H.q=shuffle(pool(H.lvSel)).slice(0,+H.nSel);H.qi=0;H.tot={};H.inGame.forEach(id=>H.tot[id]=0);H.hist=[];H.result=null;
+  H.inGame=H.players.map(p=>p.id);H.q=shuffle(pool(H.lvSel)).slice(0,+H.nSel);H.qi=0;H.ti=H.inGame.length-1;H.tot={};H.inGame.forEach(id=>H.tot[id]=0);H.hist=[];H.result=null;
   startQ();
 }
-// みんなで：線は1本ずつ順番に引く（全員が同じマスを見る）。問題ごとに最初に引く人をずらす
+// みんなで：線は1本ずつ順番に引く（全員が同じマスを見る）。次の問題は、前の問題で最後に引いた人の次から続ける（人数が多くても全員に回る）
 function startQ(){H.ch=H.q[H.qi];H.st={};H.inGame.forEach(id=>H.st[id]={n:0,ok:false,gave:false,out:false,pt:0,rank:-1,last:-1,left:H.ansSel==='each'?null:+H.ansSel,miss:[]});
-  H.order=0;H.phase='play';H.endAt=null;H.cuts=[];H.pos={};H.firstAt=null;H.ti=(H.qi-1+H.inGame.length)%H.inGame.length;H.turnEnd=null;H.stepAt=H.kind==='solid'?Date.now()+STEP_T*1000:null;if(multi()&&H.kind!=='solid')nextTurn();}
+  H.order=0;H.phase='play';H.endAt=null;H.cuts=[];H.pos={};H.firstAt=null;H.turnEnd=null;H.stepAt=H.kind==='solid'?Date.now()+STEP_T*1000:null;if(multi()&&H.kind!=='solid')nextTurn();}
 const onlineId=id=>{const P=H.players.find(p=>p.id===id);return P&&P.online;};
 function turnId(){if(!multi()||H.kind==='solid'||H.cuts.length>=MAXN()||H.endAt)return null;return H.inGame[H.ti]||null;}
 // 次に引く人：正解した人は引かない
@@ -604,6 +604,7 @@ function rulesHTML(open){return `<div class="card"><details class="rules" ${open
   <li><b>かんたん</b>は太い帯、<b>むずかしい</b>は細い帯で切り、帯にかかった字の部分が形のまま見えます。<b>とてもむずかしい</b>は線で切り、かかったところだけが出ます。</li>
   <li><b>みんなで</b>遊ぶときは、全員が同じマスを見ます。線は<b>1本ずつ順番に</b>引きます（1本${TURN_T}秒まで）。線が少ないうちに当てるほど高得点で、1番目に当てた人は+2点、2番目は+1点。</li>
   <li>だれかが正解しても、<b>全員が当てる（かあきらめる）まで続きます</b>。正解した人はもう線を引かず、残りの人で順番に引きます。</li>
+  <li>線の数は人数に関係なく決まっています。1問で全員に回りきらなかったときは、<b>次の問題は続きの人から</b>引きます。</li>
   <li>みんなでのとき答えられる回数は、「線が1本ふえるごとに1回」か「1問で〇回まで」から選べます。まちがえた答えは、みんなに見えます。</li>
 </ol></details></div>`;}
 function vHome(){
