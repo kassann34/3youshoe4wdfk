@@ -174,7 +174,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v22 試作</small></div>
+    <div class="logo"><h1>漢字読み<span class="pa">小テスト</span></h1><small>v23 試作</small></div>
     <button class="btn small" data-act="home" id="homeb" hidden>やめる</button>
   </header>
   <main id="app"><p class="sub">漢字のデータを読みこんでいます…</p></main>
@@ -182,7 +182,7 @@ input.tx:focus{outline:none;box-shadow:0 2px 0 var(--p)}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
-const VER=22;
+const VER=23;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -792,9 +792,12 @@ document.addEventListener('compositionend',e=>{if(e.target.id==='ans')setTimeout
 addEventListener('resize',()=>{const c=$('#kc');if(c){const r=c.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);c.width=c.height=Math.round(r.width*dpr);}});
 
 // ===== みんなでレース（部屋主のブラウザが、問題の組みと順位をまとめる） =====
-const PREFIX='araware-room-';
+const PREFIX='araware-room-',MAXP=24;
 // えらべる色（明るい画面でも暗い画面でも見分けやすい10色）
-const PCOL=[['#e5484d','赤'],['#f76b15','だいだい'],['#d4a106','黄'],['#3fa35b','緑'],['#12a594','青緑'],['#0b84e8','青'],['#5b5bd6','あい'],['#9b4fd1','むらさき'],['#d6409f','もも'],['#8d6e63','茶']];
+// えらべる色（24色：はっきりした色と、少し濃い色・淡い色）
+const PCOL=[['#e5484d','赤'],['#f76b15','だいだい'],['#d4a106','黄'],['#3fa35b','緑'],['#12a594','青緑'],['#0b84e8','青'],['#5b5bd6','あい'],['#9b4fd1','むらさき'],['#d6409f','もも'],['#8d6e63','茶'],
+  ['#a8323a','えんじ'],['#c45a12','れんが'],['#8f7a00','からし'],['#2e7a44','深緑'],['#0d7d70','深い青緑'],['#08619f','紺'],['#3e3fa3','藍'],['#6f2fa0','すみれ'],['#a52a74','赤むらさき'],['#5d4639','こげ茶'],
+  ['#f29aa3','さくら'],['#7fc8a0','わかば'],['#8fb8f0','そら'],['#6b7280','はい']];
 const colOf=p=>PCOL[p&&p.c>=0?p.c:0][0];
 const NET={role:null,peer:null,conn:null,conns:[],code:null,status:''};
 let H=null,V=null,MYID=null,SET=null,SEENGID=0;
@@ -845,7 +848,7 @@ function hostWire(c){
       const tok=typeof m.tok==='string'?m.tok.slice(0,40):null,nm=clean(m.name,12);if(tok&&H.ban.has(tok)){sendTo(c,{t:'kicked'});setTimeout(()=>{try{c.close();}catch(e){}},300);return;}
       if(!NET.conns.includes(c))NET.conns.push(c);
       let P=tok?H.players.find(p=>p.tok===tok&&p.id!==H.hostId):null;
-      if(P){c._pid=P.id;P.online=true;if(nm)P.name=nm;}else if(H.players.length<12){c._pid=addPlayer(tok,nm);}
+      if(P){c._pid=P.id;P.online=true;if(nm)P.name=nm;}else if(H.players.length<MAXP){c._pid=addPlayer(tok,nm);}
       if(SET&&H.phase!=='lobby')sendTo(c,{t:'set',set:SET});push();return;}
     if(c._pid)act(c._pid,m);});
   c.on('close',()=>{NET.conns=NET.conns.filter(o=>o!==c);const P=H&&H.players.find(p=>p.id===c._pid);
@@ -908,7 +911,7 @@ function ranked(){return V.players.filter(p=>p.run).slice().sort((a,b)=>(b.done-
 function prizes(r){const pz={};for(let i=0;i<NQ;i++){const ts=r.map(p=>p.laps[i]).filter(t=>t!=null);if(!ts.length)continue;const mn=Math.min(...ts);r.forEach(p=>{if(p.laps[i]===mn)(pz[p.id]=pz[p.id]||[]).push(i);});}return pz;}
 function standHTML(){if(!V)return '';const host=NET.role==='host',over=V.phase==='over',r=ranked(),pz=prizes(r);let n=0;
   return `<h2>${over?'レースの結果':'みんなの走り'}</h2><ol class="rank">${r.map(p=>`<li class="${p.id===MYID?'me':''}"><span class="n">${p.done?++n:'…'}</span><span><i class="cd" style="background:${colOf(p)}"></i>${esc(p.name)}${host&&p.id!==V.hostId?`<button class="kick" data-act="kick" data-pid="${esc(p.id)}" aria-label="${esc(p.name)}を部屋から外す">×</button>`:''}${p.online?'':'（切断）'}${pz[p.id]?`<small class="prize">　区間賞 ${pz[p.id].length}</small>`:''}${p.miss?`<small class="sub">　お手つき ${p.miss}</small>`:''}</span><span class="t">${p.done?fmt(p.time)+'<small> 秒</small>':p.quit?`<small>棄権 </small>${p.i}/${NQ}`:`<small>走っています </small>${p.i}/${NQ}`}</span></li>`).join('')}</ol>
-    <div class="chart"><h3>問題ごとのタイム（★は区間賞）</h3><div class="fig" id="ch-bar"></div></div>
+    <div class="chart"><h3>問題ごとのタイム（★は区間賞${V&&V.players.filter(p=>p.run).length>6?'・ふちどりの点があなた':''}）</h3><div class="fig" id="ch-bar"></div></div>
     <div class="chart"><h3>累計タイム</h3><div class="fig" id="ch-line"></div></div>
     <div class="legend">${r.map(p=>`<span><i class="cd" style="background:${colOf(p)}"></i>${esc(p.name)}</span>`).join('')}</div>
     ${host?`<div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button class="btn primary" data-act="rstart">もう一回</button><button class="btn" data-act="rlobby">部屋に戻る</button></div>`:over?'<p class="sub" style="margin:10px 0 0">部屋主が次を決めるのを待っています</p>':''}`;}
@@ -919,7 +922,10 @@ function drawCharts(){if(!V||!SET)return;const r=ranked(),pz=prizes(r),mute=css(
   if(bar){const W=bar.clientWidth,Hh=bar.clientHeight,l=30,rt=6,t=14,b=28,iw=W-l-rt,ih=Hh-t-b,gw=iw/NQ,n=Math.max(1,r.length),bw=Math.min(16,gw*.8/n);
     const mx=niceMax(Math.max(1,...r.flatMap(p=>p.laps))/1000),y=v=>t+ih-(v/1000)/mx*ih;let o='';
     const TK=mx%4===0?4:mx%3===0?3:mx%5===0?5:2;for(let k=0;k<=TK;k++){const v=mx*k/TK,yy=t+ih-ih*k/TK;o+=`<line x1="${l}" x2="${W-rt}" y1="${yy}" y2="${yy}" stroke="${rule}"/><text x="${l-4}" y="${yy+4}" text-anchor="end" font-size="10" fill="${mute}">${Math.round(v)}</text>`;}
-    for(let i=0;i<NQ;i++){const gx=l+gw*i+(gw-bw*n)/2;
+    if(n>6){for(let i=0;i<NQ;i++){const cx=l+gw*(i+.5);r.forEach((p,j)=>{const v=p.laps[i];if(v==null)return;const me=p.id===MYID,star=pz[p.id]&&pz[p.id].includes(i),jx=((j%5)-2)*Math.min(3,gw*.08);
+        o+=`<circle cx="${cx+jx}" cy="${y(v)}" r="${me?4.2:2.8}" fill="${colOf(p)}" ${me?`stroke="${ink}" stroke-width="1.5"`:''} opacity="${me?1:.85}"/>`;if(star)o+=`<text x="${cx}" y="${y(v)-6}" text-anchor="middle" font-size="11" fill="${css('--red')||'#d2232d'}">★</text>`;});
+      o+=`<text x="${cx}" y="${Hh-8}" text-anchor="middle" font-size="${(gw<28?12:15)*(MATH[SET.main[i].m]&&SET.main[i].m==='m10'?.6:1)}" fill="${ink}">${esc(MATH[SET.main[i].m]?MATH[SET.main[i].m].lab(SET.main[i]):SET.main[i].k)}</text>`;}}
+    else for(let i=0;i<NQ;i++){const gx=l+gw*i+(gw-bw*n)/2;
       r.forEach((p,j)=>{const v=p.laps[i];if(v==null)return;const x=gx+bw*j,yy=y(v);o+=`<rect x="${x+.5}" y="${yy}" width="${Math.max(1,bw-1)}" height="${t+ih-yy}" rx="1.5" fill="${colOf(p)}"/>`;
         if(pz[p.id]&&pz[p.id].includes(i))o+=`<text x="${x+bw/2}" y="${yy-3}" text-anchor="middle" font-size="${Math.max(9,Math.min(13,bw+3))}" fill="${css('--red')||'#d2232d'}">★</text>`;});
       o+=`<text x="${l+gw*(i+.5)}" y="${Hh-8}" text-anchor="middle" font-size="${(gw<28?12:15)*(MATH[SET.main[i].m]&&SET.main[i].m==='m10'?.6:1)}" fill="${ink}">${esc(MATH[SET.main[i].m]?MATH[SET.main[i].m].lab(SET.main[i]):SET.main[i].k)}</text>`;}
@@ -934,7 +940,8 @@ function drawCharts(){if(!V||!SET)return;const r=ranked(),pz=prizes(r),mute=css(
 addEventListener('resize',()=>drawCharts());
 function viewWatch(){$('#homeb').hidden=true;setTimeout(drawCharts,0);$('#app').innerHTML=`<section class="card" id="standing">${standHTML()}</section><p class="sub">${meP()&&meP().run?'':'いまのレースが終わったら、次から一緒に走れます。'}</p><button class="btn" data-act="leave">部屋を出る</button>`;}
 function updRiv(){const el=$('#riv');if(!el)return;if(!G||!G.set||!V){el.innerHTML='';return;}
-  el.innerHTML=ranked().map(p=>`<div class="rv ${p.id===MYID?'me':''}"><b style="color:${colOf(p)}">${esc(p.name)}</b><span class="bar"><i style="width:${(p.id===MYID?G.i:p.i)/NQ*100}%;background:${colOf(p)}"></i></span><span>${p.id===MYID?(G.i>=NQ?'ゴール':`${G.i}/${NQ}`):fmtP(p)}</span></div>`).join('');}
+  let list=ranked();const many=list.length>6;if(many){const me=list.find(p=>p.id===MYID),top=list.slice(0,3);list=top.includes(me)||!me?top:top.concat(me);}
+  el.innerHTML=list.map(p=>`<div class="rv ${p.id===MYID?'me':''}"><b style="color:${colOf(p)}">${esc(p.name)}</b><span class="bar"><i style="width:${(p.id===MYID?G.i:p.i)/NQ*100}%;background:${colOf(p)}"></i></span><span>${p.id===MYID?(G.i>=NQ?'ゴール':`${G.i}/${NQ}`):fmtP(p)}</span></div>`).join('')+(many?`<div class="sub" style="font-size:12px">ほか ${ranked().length-list.length} 人が走っています</div>`:'');}
 
 window.__ans=()=>{if(!G||!G.q)return null;const q=G.q;
   if(q.m==='gone')return '#pick:mem,'+q.dist.map(d=>'c'+d.ans).join(',')+','+q.ans;
