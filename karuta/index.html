@@ -138,7 +138,7 @@ table.t tr.me td{font-weight:800}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><h1>手づくりかるた</h1><small>みんなで作って、みんなで取る<br><span id="ver">試作 v1</span></small></div>
+    <div class="logo"><h1>手づくりかるた</h1><small>みんなで作って、みんなで取る<br><span id="ver">試作 v2</span></small></div>
     <div id="topinfo" class="row"></div>
   </header>
   <main id="app"></main>
@@ -162,7 +162,7 @@ table.t tr.me td{font-weight:800}
    ・取った枚数が多い人の勝ち
    部屋主が札と場を持つ。絵は重いので、ほかの情報とは別に、まだ送っていない人にだけ1回送る */
 const PREFIX='karuta-room-';
-const VER=1;
+const VER=2;
 const MAXP=24,MAXDECK=60;
 const PCOL=['#d0453f','#2f6fd1','#3c9a5b','#d08a10','#8e4fc8','#11998e','#c2417e','#6b6b2b','#3e5c76','#a0522d','#5b8c2a','#e0662a'];
 const LEAD=900;
@@ -184,16 +184,20 @@ const chars=s=>[...String(s||'')];
 const SAMPLE=[['あさごはん　パンかごはんかで　ひともめ','あ','朝ごはん'],['いぬのさんぽ　どっちが　さんぽされている','い','いぬ'],['うっかりと　かけたまま　メガネをさがす','う','メガネ'],['えんがわで　ねこと　ならんで　ひなたぼっこ','え','ねこ'],['おもちを　のばして　どこまでも','お','おもち'],['かぞえうた　とちゅうで　わすれて　はじめから','か','かぞえうた'],['きょうこそ　はやねと　いいつつ　よふかし','き','夜ふかし'],['くつしたが　かたほうだけの　なぞ','く','くつした'],['こたつから　でられぬままに　おおみそか','こ','こたつ'],['さむいあさ　ふとんのなかで　あと五ふん','さ','ふとん'],['たこあげて　ひもがからまり　みんなでほどく','た','たこ'],['ふくわらい　めはなが　ならんで　おおわらい','ふ','ふくわらい']];
 
 /* ---------- 部屋主 ---------- */
-function hostInit(){H={phase:'lobby',players:[],hostId:null,deck:[],nSel:'20',spdSel:'mid',field:[],order:[],idx:0,cur:null,readStart:0,readDur:0,fault:{},taken:{},last:null,gotEnd:0,cdEnd:0,games:0,result:null,nag:0};}
+function hostInit(){H={phase:'lobby',players:[],hostId:null,deck:[],deckSel:myDeck().length>=2?'mine':'sample',nSel:'20',spdSel:'mid',field:[],order:[],idx:0,cur:null,readStart:0,readDur:0,fault:{},taken:{},last:null,gotEnd:0,cdEnd:0,games:0,result:null,nag:0};}
 function addPlayer(tok,name){const id='p'+Math.random().toString(36).slice(2,8);const used=H.players.map(p=>p.col);let col=PCOL.findIndex((c,i)=>!used.includes(i));if(col<0)col=H.players.length%PCOL.length;
   H.players.push({id,tok,name:clean(name,12)||('プレイヤー'+(H.players.length+1)),online:true,col,score:0});return id;}
 const onlineId=id=>{const P=H.players.find(p=>p.id===id);return P&&P.online;};
 function absorb(){NET.conns.forEach(c=>{if(c.open&&!c._pid&&c._want==='play'&&H.players.length<MAXP){const P=H.players.find(p=>p.tok===c._tok);c._pid=P?P.id:addPlayer(c._tok,c._name);if(P)P.online=true;}});}
-function saveDeck(){if(NET.role==='host'&&H)store.set('karuta-deck',JSON.stringify(H.deck.map(c=>({yomi:c.yomi,head:c.head,word:c.word,pic:c.pic||null,byName:c.byName}))));}
-function savedDeck(){try{const a=JSON.parse(store.get('karuta-deck')||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
+// 自分の札帳（この端末に保存）：[{id,yomi,head,word,pic}]
+function myDeck(){try{const a=JSON.parse(store.get('karuta-deck')||'[]');return Array.isArray(a)?a.filter(x=>x&&x.yomi):[];}catch(e){return [];}}
+function saveMyDeck(a){return store.set('karuta-deck',JSON.stringify(a));}
 function cleanCard(m){const yomi=clean(m.yomi,60);if(!yomi)return null;const head=chars(clean(m.head,2))[0]||chars(yomi)[0];
   const pic=typeof m.pic==='string'&&m.pic.startsWith('data:image/')&&m.pic.length<80000?m.pic:null;return {yomi,head,word:clean(m.word,10),pic};}
-function addCard(c,pid,byName){if(H.deck.length>=MAXDECK)return false;const id='c'+Math.random().toString(36).slice(2,9);H.deck.push({id,...c,by:pid||null,byName:byName||''});if(c.pic)PICS[id]=c.pic;saveDeck();return true;}
+// 部屋で使う札：自分の札帳か、見本
+function loadDeck(){const src=H.deckSel==='mine'?myDeck():SAMPLE.map(([yomi,head,word])=>({yomi,head,word}));
+  H.deck=src.map(cleanCard).filter(Boolean).slice(0,MAXDECK).map((c,i)=>({id:'c'+H.deckSel[0]+i+'_'+Math.random().toString(36).slice(2,6),...c}));
+  H.deck.forEach(c=>{if(c.pic)PICS[c.id]=c.pic;});}
 function startGame(){absorb();H.players=H.players.filter(p=>p.online);if(!H.players.length||H.deck.length<2)return;
   const n=H.nSel==='all'?Math.min(H.deck.length,30):Math.min(H.deck.length,+H.nSel);const pick=shuffle(H.deck.slice()).slice(0,n).map(c=>c.id);
   H.field=shuffle(pick.slice());H.order=shuffle(pick.slice());H.idx=0;H.taken={};H.nag=0;H.players.forEach(p=>p.score=0);H.result=null;H.last=null;
@@ -209,22 +213,17 @@ const everyoneFaulted=()=>H.players.filter(p=>p.online).every(p=>H.fault[p.id]);
 function pubFor(pid){const now=Date.now(),inG=H.phase!=='lobby';
   const meta=id=>{const c=cardById(id);return c?{id,head:c.head,word:c.word,pic:!!c.pic}:null;};
   const o={phase:H.phase,ver:VER,code:NET.code,solo:NET.solo,hostId:H.hostId,players:H.players.map(p=>({id:p.id,name:p.name,online:p.online,col:p.col,score:p.score})),
-    specs:NET.conns.filter(c=>c.open&&!c._pid).length,nSel:H.nSel,spdSel:H.spdSel,games:H.games,saved:pid===H.hostId?savedDeck().length:0,
-    deck:H.deck.map(c=>({id:c.id,head:c.head,word:c.word,pic:!!c.pic,by:c.by,byName:c.byName,yomi:c.by&&c.by===pid?c.yomi:null}))};
+    specs:NET.conns.filter(c=>c.open&&!c._pid).length,nSel:H.nSel,spdSel:H.spdSel,games:H.games,deckSel:H.deckSel,deckN:H.deck.length,mineN:pid===H.hostId?myDeck().length:0};
   if(inG){o.field=H.field.map(meta);o.taken=H.taken;o.idx=H.idx;o.total=H.order.length;o.nag=H.nag;
     o.cdRemain=H.phase==='count'?Math.max(0,H.cdEnd-now):null;
     if(H.phase==='read'||H.phase==='got'){const c=cardById(H.cur);o.yomi=c.yomi;o.readEl=now-H.readStart;o.spd=SPD[H.spdSel];o.fault=!!H.fault[pid];o.faults=Object.keys(H.fault);}
     o.last=H.last;o.result=H.result;o.cards=H.phase==='end'?H.order.map(meta):null;}
   return o;}
-function sendPics(c){const need=H.deck.filter(d=>d.pic&&!(c._pics||(c._pics=new Set())).has(d.id));if(!need.length)return;const m={};need.forEach(d=>{m[d.id]=d.pic;c._pics.add(d.id);});sendTo(c,{t:'pics',m});}
+function sendPics(c){if(H.phase==='lobby')return;const need=H.deck.filter(d=>d.pic&&!(c._pics||(c._pics=new Set())).has(d.id));if(!need.length)return;const m={};need.forEach(d=>{m[d.id]=d.pic;c._pics.add(d.id);});sendTo(c,{t:'pics',m});}
 function push(){NET.conns.forEach(c=>{sendPics(c);sendTo(c,{t:'view',v:pubFor(c._pid),you:c._pid||null});});setView(pubFor(H.hostId),H.hostId);}
 function act(pid,m){if(!H||!m)return;const isHost=pid===H.hostId,setup=H.phase==='lobby'||H.phase==='end',P=H.players.find(p=>p.id===pid);
   switch(m.t){
-    case 'add':{if(!setup||!P)return;const c=cleanCard(m);if(!c)return;addCard(c,pid,P.name);break;}
-    case 'del':{if(!setup)return;const c=H.deck.find(x=>x.id===m.id);if(!c||!(isHost||c.by===pid))return;H.deck=H.deck.filter(x=>x!==c);saveDeck();break;}
-    case 'sample':if(isHost&&setup){SAMPLE.forEach(([yomi,head,word])=>{if(!H.deck.some(c=>c.yomi===yomi))addCard({yomi,head,word,pic:null},null,'見本');});}break;
-    case 'loadSaved':if(isHost&&setup){savedDeck().forEach(s=>{const c=cleanCard(s);if(c&&!H.deck.some(x=>x.yomi===c.yomi))addCard(c,null,clean(s.byName,12)||'前回');});}break;
-    case 'clearDeck':if(isHost&&setup){H.deck=[];saveDeck();}break;
+    case 'deckSel':if(isHost&&setup&&['mine','sample'].includes(m.v)){H.deckSel=m.v;loadDeck();}break;
     case 'nSel':if(isHost&&setup&&['12','16','20','all'].includes(m.v))H.nSel=m.v;break;
     case 'spdSel':if(isHost&&setup&&SPD[m.v])H.spdSel=m.v;break;
     case 'start':if(isHost&&setup)startGame();break;
@@ -271,11 +270,11 @@ function sendChat(tx){tx=String(tx||'').trim().slice(0,200);if(!tx)return false;
 function resetNet(){CHAT.list=[];CHAT.unread=0;try{if(NET.conn)NET.conn.close();}catch(e){}NET.conns.forEach(c=>{try{c.close();}catch(e){}});try{if(NET.peer)NET.peer.destroy();}catch(e){}
   Object.assign(NET,{role:null,peer:null,conn:null,conns:[],code:null,status:'',solo:false});H=null;V=null;MYID=null;}
 function noPeer(){if(typeof Peer==='undefined'){NET.status='通信の仕組みを読み込めませんでした。インターネット接続を確かめて、ページを開き直してください（ひとりで練習はできます）';render();return true;}return false;}
-function soloRoom(){resetNet();NET.role='host';NET.solo=true;NET.code=null;hostInit();H.hostId=addPlayer(TOK,NAME);push();}
+function soloRoom(){resetNet();NET.role='host';NET.solo=true;NET.code=null;hostInit();H.hostId=addPlayer(TOK,NAME);loadDeck();push();}
 function createRoom(tries){tries=tries||0;if(noPeer())return;resetNet();
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const code=Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('');
   const peer=new Peer(PREFIX+code);NET.peer=peer;NET.role='host';NET.code=code;NET.status='部屋を準備しています…';
-  hostInit();H.hostId=addPlayer(TOK,NAME);
+  hostInit();H.hostId=addPlayer(TOK,NAME);loadDeck();
   peer.on('open',()=>{NET.status='';setRoomURL(code);push();});
   peer.on('connection',c=>hostWire(c));
   peer.on('error',e=>{if(e&&e.type==='unavailable-id'&&tries<5){createRoom(tries+1);return;}
@@ -318,17 +317,15 @@ const pl=id=>V.players.find(p=>p.id===id);
 const colOf=id=>{const p=pl(id);return p?PCOL[p.col%PCOL.length]:'#888';};
 
 /* ---------- 画面 ---------- */
-function fudaHTML(c){if(!c)return '';const pic=c.pic&&PICS[c.id];
+function fudaHTML(c){if(!c)return '';const pic=c.src||(c.pic&&PICS[c.id]);
   return `<div class="fuda${pic?'':' nopic'}"><span class="hd">${esc(c.head)}</span>${pic?`<img src="${pic}" alt="">`:''}${c.word?`<div class="wd">${esc(c.word)}</div>`:''}</div>`;}
 function topinfo(){const el=$('#topinfo');if(!V){el.innerHTML='';return;}
   el.innerHTML=`<button class="btn small" data-act="voice">${LOC.voice?'声で読む：オン':'声で読む：オフ'}</button>${NET.code?`<span class="chip">部屋 <b>${esc(NET.code)}</b></span>`:'<span class="chip">ひとりで</span>'}<button class="btn small" data-act="leave">${NET.solo?'もどる':'退出'}</button>`;}
 function rulesHTML(open){return `<div class="card"><details class="rules" ${open?'open':''}><summary>あそびかた</summary><ol>
-  <li>待合室で、みんなで<b>札を作ります</b>。読み札の文と、取り札の頭文字・絵（指で描けます）を入れます。絵のかわりに短い言葉でもかまいません。</li>
-  <li><b>読み札の文は、書いた人にしか見えません</b>。取り札の絵は、みんなに見えます。</li>
+  <li>札は、部屋を作る人が「札を作る・直す」で前もって作っておきます。読み札の文と、取り札の頭文字・絵（指で描けます）か短い言葉を入れます。</li>
   <li>ゲームが始まると、場に取り札が並びます。読み札が<b>1文字ずつ</b>出てきます（声でも読みます）。分かったら、その取り札を押します。いちばん早く押した人が取れます。</li>
   <li>ちがう札を押すと<b>お手つき</b>。その読みのあいだは、もう取れません。だれも取れなかった札は流れます。</li>
   <li><b>取った枚数がいちばん多い人の勝ち</b>です。</li>
-  <li>部屋主の画面には、作った札が残ります。次に部屋を作ったとき「前に作った札」として読みこめます。</li>
 </ol></details></div>`;}
 function vHome(){const qs=new URLSearchParams(location.search);if(!D.code&&qs.get('room'))D.code=qs.get('room').toUpperCase();
   return `<div class="card stack">
@@ -337,14 +334,16 @@ function vHome(){const qs=new URLSearchParams(location.search);if(!D.code&&qs.ge
     <div><label class="f" for="code">部屋のコードで参加</label>
       <div class="row"><input type="text" id="code" maxlength="8" placeholder="ABCD" value="${esc(D.code)}" autocomplete="off" style="flex:1;min-width:120px;text-transform:uppercase;letter-spacing:.15em">
       <button class="btn primary" data-act="join">参加する</button><button class="btn" data-act="watch">観戦</button></div></div>
-    <button class="btn wide" data-act="solo">ひとりで札を作る・練習する</button>
+    <button class="btn wide" data-act="solo">ひとりで練習する</button>
+    <button class="btn wide" data-act="editor">札を作る・直す（あなたの札帳 ${myDeck().length}枚）</button>
     ${NET.status?`<div class="${/でき|ません|切れ|見つかり|エラー|入れて|古い/.test(NET.status)?'err':'note'}">${esc(NET.status)}</div>`:''}
     ${NET.needReload?'<button class="btn primary wide" data-act="reload">再読み込みする</button>':''}
   </div>${rulesHTML(true)}`;}
 function settingsHTML(host){const dis=host?'':'disabled';const opt=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${String(cur)===String(v)?'selected':''}>${esc(l)}</option>`).join('');
   return `<div class="grid2"><div><label class="f" for="nSel">場に出す札</label><select id="nSel" ${dis}>${opt([['12','12枚'],['16','16枚'],['20','20枚'],['all','ぜんぶ（30枚まで）']],V.nSel)}</select></div>
     <div><label class="f" for="spdSel">読む速さ</label><select id="spdSel" ${dis}>${opt([['slow','ゆっくり'],['mid','ふつう'],['fast','はやい']],V.spdSel)}</select></div></div>`;}
-function makerHTML(){return `<div class="card stack" id="maker"><h2>札を作る</h2>
+function makerHTML(){const ed=LOC.editId&&myDeck().find(c=>c.id===LOC.editId);
+  return `<div class="card stack" id="maker"><h2>${ed?'札を直す':'札を作る'}</h2>
   <div class="maker"><div class="stack">
     <div><label class="f" for="mkYomi">読み札（読み上げる文）</label><textarea id="mkYomi" maxlength="60" placeholder="例：こたつから　でられぬままに　おおみそか"></textarea></div>
     <div class="grid2"><div><label class="f" for="mkHead">頭文字</label><input type="text" id="mkHead" maxlength="2" placeholder="こ"></div>
@@ -352,22 +351,26 @@ function makerHTML(){return `<div class="card stack" id="maker"><h2>札を作る
   </div>
   <div><label class="f">取り札の絵</label><div class="pad"><canvas id="mkPad" width="300" height="300" aria-label="絵を描くところ"></canvas></div>
     <div class="pens">${['#2b2018','#c8342a','#2f6fd1','#3c9a5b','#d08a10'].map(c=>`<button type="button" data-act="pen" data-c="${c}" style="--c:${c}" class="${LOC.pen===c?'on':''}" aria-label="ペンの色"></button>`).join('')}<button type="button" class="btn small" data-act="padclear" style="border-radius:999px;width:auto;height:30px;min-height:0">けす</button></div></div></div>
-  <button class="btn primary wide" data-act="add">この札を入れる</button><div class="err" id="mkErr"></div></div>`;}
-function deckHTML(host){const mine=V.deck.filter(c=>c.by===MYID).length;
-  return `<div class="card stack"><h2>札 ${V.deck.length}枚 <span class="sub">（あなたが作った札 ${mine}枚）</span></h2>
-    ${V.deck.length?`<div class="deck">${V.deck.map(c=>`<div class="dk ${c.by===MYID?'mine':''}">${fudaHTML(c)}${host||c.by===MYID?`<button class="x" data-act="del" data-id="${c.id}" aria-label="この札をすてる">×</button>`:''}<div class="by">${esc(c.byName||'')}</div>${c.yomi?`<div class="yomi-own">${esc(c.yomi)}</div>`:''}</div>`).join('')}</div>`:'<div class="sub">まだ札がありません。上で作るか、見本の札を入れてみてください。</div>'}
-    ${host?`<div class="row">${V.saved?`<button class="btn small" data-act="loadSaved">前に作った札を読みこむ（${V.saved}枚）</button>`:''}<button class="btn small" data-act="sample">見本の札を入れる</button>${V.deck.length?'<button class="btn small" data-act="clearDeck">札をぜんぶすてる</button>':''}</div>`:''}
-    <div class="sub">金のふちが、あなたの作った札です。読み札の文は、書いた人にしか見えません。</div></div>`;}
+  <div class="row"><button class="btn primary" style="flex:1" data-act="save">${ed?'この札を直す':'この札を入れる'}</button>${ed?'<button class="btn" data-act="editcancel">やめる</button>':''}</div><div class="err" id="mkErr"></div></div>`;}
+function vEdit(){const d=myDeck();
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">あなたの札帳</h2><button class="btn small" data-act="home">もどる</button></div>
+    <div class="note" style="margin-top:4px">ここで作った札は、この端末に保存されます。あなたが部屋を作ると、この札で遊べます。</div></div>
+  ${makerHTML()}
+  <div class="card stack"><h2>札 ${d.length}枚 <span class="sub">（${MAXDECK}枚まで）</span></h2>
+    ${d.length?`<div class="deck">${d.map(c=>`<div class="dk ${c.id===LOC.editId?'mine':''}"><div data-act="edit" data-id="${esc(c.id)}" style="cursor:pointer">${fudaHTML({...c,src:c.pic||null})}</div><button class="x" data-act="mydel" data-id="${esc(c.id)}" aria-label="この札をすてる">×</button><div class="yomi-own">${esc(c.yomi)}</div></div>`).join('')}</div>
+      <div class="sub">札を押すと直せます。</div>`:'<div class="sub">まだ札がありません。上で作ってみてください。</div>'}
+    <div class="row"><button class="btn small" data-act="export" ${d.length?'':'disabled'}>札帳をファイルに書き出す</button><label class="btn small" style="display:inline-flex;align-items:center">ファイルから読みこむ<input type="file" id="imp" accept=".json,application/json" hidden></label>${d.length?'':'<button class="btn small" data-act="mysample">見本の12枚を入れる</button>'}</div>
+    <div class="sub">書き出したファイルを別の端末で読みこめば、同じ札で部屋を作れます。</div></div>`;}
 function vLobby(){const host=amHost(),n=V.players.length;
   return `${NET.solo?'':`<div class="card center"><div class="sub">部屋のコード</div><div class="code">${esc(NET.code||'')}</div>
     <div class="row" style="justify-content:center;margin-top:6px"><button class="btn small" data-act="copycode">コードをコピー</button><button class="btn small" data-act="copylink">参加リンクをコピー</button></div></div>
   <div class="card stack"><h2>参加者 ${n}人${V.specs?`<span class="sub"> ・ 観戦 ${V.specs}人</span>`:''}</h2>
     <ul class="plist">${V.players.map(p=>`<li class="${p.online?'':'off'}"><span class="sw" style="--c:${PCOL[p.col%PCOL.length]}"></span>${esc(p.name)}${p.id===MYID?'<span class="sub">（あなた）</span>':''}</li>`).join('')}</ul>
     ${!isPlayer()?`<div class="note">${NET.want!=='play'?'観戦中です。':'ゲーム中に入ったので観戦しています。次のゲームから参加できます。'}</div>`:''}</div>`}
-  ${isPlayer()?makerHTML():''}
-  ${deckHTML(host)}
-  <div class="card stack">${settingsHTML(host)}
-    ${host?`<button class="btn primary wide" data-act="start" ${V.deck.length<2?'disabled':''}>かるたを始める</button>${V.deck.length<2?'<div class="note">札が2枚以上いります</div>':''}${NET.solo?'':'<div class="note">部屋主の画面で進めています。部屋主はゲーム中、このタブを開いたままにしてください。</div>'}`:'<div class="wait"><span class="dots">部屋主が始めるのを待っています</span></div>'}</div>
+  <div class="card stack"><h2>使う札 ${V.deckN}枚</h2>
+    ${host?`<div><label class="f" for="deckSel">札</label><select id="deckSel">${[['mine',`あなたの札帳（${V.mineN}枚）`],['sample','見本の札（12枚）']].map(([v,l])=>`<option value="${v}" ${V.deckSel===v?'selected':''} ${v==='mine'&&V.mineN<2?'disabled':''}>${l}</option>`).join('')}</select></div>`:`<div class="sub">${V.deckSel==='mine'?'部屋主の作った札':'見本の札'}で遊びます。どんな札かは、始まってのおたのしみ。</div>`}
+    ${settingsHTML(host)}
+    ${host?`<button class="btn primary wide" data-act="start" ${V.deckN<2?'disabled':''}>かるたを始める</button>${V.deckN<2?'<div class="note">札が2枚以上いります</div>':''}${NET.solo?'':'<div class="note">部屋主の画面で進めています。部屋主はゲーム中、このタブを開いたままにしてください。</div>'}`:'<div class="wait"><span class="dots">部屋主が始めるのを待っています</span></div>'}</div>
   ${rulesHTML(false)}`;}
 function vPlay(){
   return `<div class="pbar"><span class="rd" id="prog"></span><span class="sub" id="nag"></span></div>
@@ -379,7 +382,7 @@ function vEnd(){const R=(V.result||[]).slice().sort((a,b)=>b.score-a.score);cons
   return `<div class="card">${best!=null?`<div class="win">${R.filter(r=>r.score===best).map(r=>esc(r.name)).join('・')} の勝ち！</div>`:'<div class="win">おしまい</div>'}
     <table class="t">${R.map((r,i)=>`<tr class="${r.id===MYID?'me':''}"><td><span class="sw" style="--c:${PCOL[r.col%PCOL.length]}"></span>${esc(r.name)}<div class="mini">${r.cards.map(id=>fudaHTML(cm[id])).join('')}</div></td><td class="num">${r.score}<span class="sub">枚</span></td></tr>`).join('')}</table>
     ${V.nag?`<div class="sub" style="margin-top:8px">流れた札 ${V.nag}枚</div>`:''}</div>
-  <div class="card stack">${amHost()?`${settingsHTML(true)}<button class="btn primary wide" data-act="start">もう一度</button><button class="btn wide" data-act="lobby">札を作る画面に戻る</button>`:'<div class="wait"><span class="dots">部屋主が次を始めるのを待っています</span></div>'}</div>`;}
+  <div class="card stack">${amHost()?`${settingsHTML(true)}<button class="btn primary wide" data-act="start">もう一度</button><button class="btn wide" data-act="lobby">待合室に戻る</button>`:'<div class="wait"><span class="dots">部屋主が次を始めるのを待っています</span></div>'}</div>`;}
 
 /* ---------- 遊ぶ画面の書きかえ ---------- */
 function updatePlay(){if(!V)return;const ov=$('#cdov');
@@ -401,9 +404,10 @@ function updatePlay(){if(!V)return;const ov=$('#cdov');
 setInterval(()=>{if(V&&['count','read','got'].includes(V.phase))updatePlay();},100);
 let LASTKEY='';
 function render(){topinfo();renderChat();let html,key;
-  if(!V){html=vHome();key='home:'+NET.status+(NET.needReload?'r':'');}
+  if(!V&&LOC.edit){html=vEdit();key='edit:'+LOC.editId+':'+JSON.stringify(myDeck().map(c=>[c.id,c.yomi,c.head,c.word,(c.pic||'').length]));}
+  else if(!V){html=vHome();key='home:'+NET.status+(NET.needReload?'r':'');}
   else{const playing=['count','read','got'].includes(V.phase);
-    key=playing?JSON.stringify(['play',V.games,MYID,NET.status,Object.keys(PICS).length]):JSON.stringify([V.phase,V.players,V.deck,V.nSel,V.spdSel,V.specs,V.games,V.saved,MYID,NET.status,Object.keys(PICS).length,LOC.voice]);
+    key=playing?JSON.stringify(['play',V.games,MYID,NET.status,Object.keys(PICS).length]):JSON.stringify([V.phase,V.players,V.deckSel,V.deckN,V.mineN,V.nSel,V.spdSel,V.specs,V.games,MYID,NET.status,Object.keys(PICS).length,LOC.voice]);
     const err=NET.status?`<div class="card err">${esc(NET.status)}${NET.lost?' <button class="btn small" data-act="rejoin">もう一度参加する</button>':''}</div>`:'';
     html=err+(V.phase==='lobby'?vLobby():playing?vPlay():vEnd());}
   if(key!==LASTKEY){// 作りかけの札は、書きかえても消さない
@@ -417,7 +421,7 @@ function render(){topinfo();renderChat();let html,key;
 function bindPad(img){const cv=$('#mkPad');if(!cv)return;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
   if(img){const im=new Image();im.onload=()=>g.drawImage(im,0,0);im.src=img;}
   let last=null;const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*cv.width,(e.clientY-r.top)/r.height*cv.height];};
-  cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}last=pt(e);g.fillStyle=LOC.pen;g.beginPath();g.arc(last[0],last[1],4,0,7);g.fill();LOC.drawn=true;});
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}last=pt(e);g.fillStyle=LOC.pen;g.beginPath();g.arc(last[0],last[1],4,0,7);g.fill();LOC.drawn=true;LOC.padTouched=true;});
   cv.addEventListener('pointermove',e=>{if(!last)return;const p=pt(e);g.strokeStyle=LOC.pen;g.lineWidth=8;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(...last);g.lineTo(...p);g.stroke();last=p;});
   const up=()=>{last=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);}
 // 描いたところだけを切り出して、小さい画像にする
@@ -427,11 +431,25 @@ function padImage(){const cv=$('#mkPad');if(!cv||!LOC.drawn)return null;const g=
   const w=x1-x0+1,h=y1-y0+1,S=200,k=Math.min(S/w,S/h,1.2),o=document.createElement('canvas');o.width=Math.round(w*k);o.height=Math.round(h*k);const og=o.getContext('2d');og.drawImage(cv,x0,y0,w,h,0,0,o.width,o.height);
   // 白を透明に
   const d=og.getImageData(0,0,o.width,o.height);for(let i=0;i<d.data.length;i+=4){const m=Math.min(d.data[i],d.data[i+1],d.data[i+2]);if(m>235)d.data[i+3]=0;}og.putImageData(d,0,0);return o.toDataURL('image/png');}
-function clearPad(){const cv=$('#mkPad');if(!cv)return;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);LOC.drawn=false;}
-function addFromForm(){const y=$('#mkYomi'),h=$('#mkHead'),w=$('#mkWord'),er=$('#mkErr');const yomi=clean(y.value,60);
-  if(!yomi){er.textContent='読み札の文を入れてください';return;}const pic=padImage();const word=clean(w.value,10);
+function clearPad(){const cv=$('#mkPad');if(!cv)return;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);LOC.drawn=false;LOC.padTouched=true;}
+function saveFromForm(){const y=$('#mkYomi'),h=$('#mkHead'),w=$('#mkWord'),er=$('#mkErr');const yomi=clean(y.value,60);
+  if(!yomi){er.textContent='読み札の文を入れてください';return;}const word=clean(w.value,10);
+  const d=myDeck(),ed=LOC.editId&&d.find(c=>c.id===LOC.editId);
+  let pic=padImage();if(!pic&&ed&&!LOC.padTouched)pic=ed.pic||null;
   if(!pic&&!word){er.textContent='取り札に、絵か言葉のどちらかを入れてください';return;}
-  er.textContent='';send({t:'add',yomi,head:clean(h.value,2)||chars(yomi)[0],word,pic});y.value='';h.value='';w.value='';clearPad();toast('札を入れました');}
+  const c={yomi,head:chars(clean(h.value,2))[0]||chars(yomi)[0],word,pic};
+  if(ed)Object.assign(ed,c);else{if(d.length>=MAXDECK){er.textContent=`札は${MAXDECK}枚までです`;return;}d.push({id:Math.random().toString(36).slice(2,10),...c});}
+  if(!saveMyDeck(d)){er.textContent='保存できませんでした（端末の保存容量がいっぱいかもしれません）';return;}
+  y.value='';h.value='';h.dataset.touched='';w.value='';clearPad();toast(ed?'札を直しました':'札を入れました');LOC.editId=null;LOC.drawn=false;LOC.padTouched=false;LOC.formKeep=null;LASTKEY='';render();}
+function loadForm(c){LOC.editId=c.id;LOC.drawn=false;LOC.padTouched=false;LASTKEY='';render();
+  $('#mkYomi').value=c.yomi;const h=$('#mkHead');h.value=c.head;h.dataset.touched='1';$('#mkWord').value=c.word||'';
+  if(c.pic){const cv=$('#mkPad'),g=cv.getContext('2d'),im=new Image();im.onload=()=>{const k=Math.min(240/im.width,240/im.height);const w=im.width*k,hh=im.height*k;g.drawImage(im,(300-w)/2,(300-hh)/2,w,hh);LOC.drawn=true;};im.src=c.pic;}
+  $('#maker').scrollIntoView({block:'start',behavior:'smooth'});}
+function exportDeck(){const d=myDeck();const blob=new Blob([JSON.stringify({karuta:1,cards:d.map(({yomi,head,word,pic})=>({yomi,head,word,pic}))})],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='karuta-fuda.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function importDeck(file){const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);const list=(Array.isArray(j)?j:j.cards||[]).map(cleanCard).filter(Boolean);
+    if(!list.length){toast('札が見つかりませんでした');return;}const d=myDeck();let n=0;list.forEach(c=>{if(d.length<MAXDECK&&!d.some(x=>x.yomi===c.yomi)){d.push({id:Math.random().toString(36).slice(2,10),...c});n++;}});
+    if(!saveMyDeck(d)){toast('保存できませんでした');return;}toast(`${n}枚読みこみました`);LASTKEY='';render();}catch(e){toast('読みこめませんでした');}};r.readAsText(file);}
 /* ---------- 札を取る ---------- */
 function bindField(){const f=$('#field');if(!f)return;f.addEventListener('pointerdown',e=>{const s=e.target.closest('.slot');if(!s||s.classList.contains('empty')||!V||V.phase!=='read'||V.fault||!isPlayer())return;
   e.preventDefault();send({t:'take',c:s.dataset.id});s.classList.remove('ng');void s.offsetWidth;s.classList.add('ng');});}
@@ -450,16 +468,22 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='voice'){LOC.voice=!LOC.voice;store.set('karuta-voice',LOC.voice?'1':'0');if(!LOC.voice)stopVoice();topinfo();}
   else if(a==='pen'){LOC.pen=b.dataset.c;document.querySelectorAll('[data-act=pen]').forEach(x=>x.classList.toggle('on',x===b));}
   else if(a==='padclear')clearPad();
-  else if(a==='add')addFromForm();
-  else if(a==='del'){if(confirm('この札をすてますか？'))send({t:'del',id:b.dataset.id});}
-  else if(a==='clearDeck'){if(confirm('札をぜんぶすてますか？（前に作った札の記録も消えます）'))send({t:'clearDeck'});}
-  else if(['start','lobby','sample','loadSaved'].includes(a))send({t:a});});
+  else if(a==='editor'){saveName();LOC.edit=true;LOC.editId=null;LASTKEY='';render();window.scrollTo(0,0);}
+  else if(a==='home'){LOC.edit=false;LOC.editId=null;LASTKEY='';render();}
+  else if(a==='save')saveFromForm();
+  else if(a==='editcancel'){['mkYomi','mkHead','mkWord'].forEach(id=>{const e=$('#'+id);if(e)e.value='';});clearPad();LOC.editId=null;LOC.drawn=false;LASTKEY='';render();}
+  else if(a==='edit'){const c=myDeck().find(x=>x.id===b.dataset.id);if(c)loadForm(c);}
+  else if(a==='mydel'){if(confirm('この札をすてますか？')){saveMyDeck(myDeck().filter(x=>x.id!==b.dataset.id));if(LOC.editId===b.dataset.id)LOC.editId=null;LASTKEY='';render();}}
+  else if(a==='mysample'){saveMyDeck(SAMPLE.map(([yomi,head,word])=>({id:Math.random().toString(36).slice(2,10),yomi,head,word,pic:null})));LASTKEY='';render();}
+  else if(a==='export')exportDeck();
+  else if(['start','lobby'].includes(a))send({t:a});});
+document.addEventListener('change',e=>{if(e.target.id==='imp'&&e.target.files[0]){importDeck(e.target.files[0]);e.target.value='';}});
 document.getElementById('chattab').addEventListener('click',toggleChat);
 document.getElementById('chatform').addEventListener('submit',e=>{e.preventDefault();const i=$('#chatinput');if(sendChat(i.value))i.value='';});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='code')D.code=t.value;
   if(t.id==='mkYomi'){const h=$('#mkHead');if(h&&!h.dataset.touched)h.value=chars(t.value.trim())[0]||'';}
   if(t.id==='mkHead')t.dataset.touched=t.value?'1':'';});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='name'){saveName();return;}if(!amHost())return;if(['nSel','spdSel'].includes(t.id))send({t:t.id,v:t.value});});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='name'){saveName();return;}if(!amHost())return;if(['nSel','spdSel','deckSel'].includes(t.id))send({t:t.id,v:t.value});});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.id==='code'){e.preventDefault();saveName();D.code=e.target.value;joinRoom(D.code,'play');}});
 (function(){let j=null;try{j=sessionStorage.getItem('karuta-joined');}catch(e){}const room=new URLSearchParams(location.search).get('room');
   if(j&&room&&j.split(':')[0]===room.toUpperCase()){const w=j.split(':')[1]==='watch'?'watch':'play';setTimeout(()=>joinRoom(room,w),0);}})();
